@@ -570,12 +570,12 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 16px;
+      padding: 5px 14px;
       background: #ffffff;
       border: 2px solid #8e8b82;
       border-radius: 999px;
       font-family: var(--font-hand);
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.15s ease;
