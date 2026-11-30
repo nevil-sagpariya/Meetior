@@ -2107,7 +2107,7 @@
             </span>
           </div>
           <div style="flex: 1.2; min-width: 280px;">
-            <div style="display: inline-block; background: #e3f2fd; color: #0960bd; font-family: 'Fredoka', cursive; font-size: 0.85rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;">
+            <div class="spotlight-category-pill">
               ${feat.category?.name || feat.category || 'Featured'}
             </div>
             <h3 style="font-family: 'Fredoka', cursive; font-size: 1.55rem; color: #22252a; margin: 0 0 8px; line-height: 1.25;">

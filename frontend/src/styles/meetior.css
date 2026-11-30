@@ -594,16 +594,37 @@
       border-color: #f59e0b;
     }
 
+    .spotlight-category-pill {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1 !important;
+      font-family: 'Fredoka', cursive, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #7dd3fc;
+      margin-bottom: 8px;
+      box-shadow: 1px 1px 0 rgba(0,0,0,0.08);
+      letter-spacing: 0.3px;
+    }
+
     body.theme-night .spotlight-event-card {
       background: #1e2230 !important;
       border-color: #3b4256 !important;
       color: #f1f2f6 !important;
       box-shadow: 4px 4px 0 #0a0c12 !important;
     }
+    body.theme-night .spotlight-category-pill {
+      background: #0f2744 !important;
+      border-color: #38bdf8 !important;
+      color: #38bdf8 !important;
+      box-shadow: 1px 1px 0 #081a30 !important;
+    }
     body.theme-night .spotlight-event-card h3 {
       color: #f8fafc !important;
     }
-    body.theme-night .spotlight-event-card div,
+    body.theme-night .spotlight-event-card div:not(.spotlight-category-pill),
     body.theme-night .spotlight-event-card p {
       color: #cbd5e1 !important;
     }
