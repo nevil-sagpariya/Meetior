@@ -28,17 +28,17 @@ Key highlights include:
 
 ---
 
-## 🔑 Default Credentials
+## 👥 User Roles & Access Control
 
-For quick evaluation and academic demonstration, Meetior comes pre-seeded with clean canonical accounts:
+Meetior provides a role-based access control (RBAC) architecture with three primary user tiers:
 
-| Role | Name | Email | Password | Capabilities |
-| :--- | :--- | :--- | :--- | :--- |
-| **Super Admin** | Meetior Administrator | `admin@meetior.in` | `Admin@123` | Full platform governance, user/event deletion, demo data controls |
-| **Organizer** | Aarav Patel | `organizer@meetior.in` | `Meetior2026` | Event creation, ticketing, in-app QR ticket scanner, earnings |
-| **Attendee** | Nevil Sagpariya | `attendee@meetior.in` | `Meetior2026` | Event discovery, demo wallet, UPI bookings, reviews, event pass |
+| Role | Access Level | Primary Capabilities |
+| :--- | :--- | :--- |
+| **Super Admin** | Platform Governance | 16-module governance dashboard, system auditing, user/event moderation, platform fee settings |
+| **Organizer** | Event Management | Event publishing, ticketing management, live mobile QR gate check-in scanner, earnings analytics |
+| **Attendee** | Community Discovery | Hyper-local discovery, interactive map exploration, demand requests & upvoting, instant bookings, digital passes |
 
-> **Quick Demo Login:** You can also click the quick-login pills (**"Attendee Demo"**, **"Organizer Demo"**, or **"🔐 Admin"**) on the web interface for 1-click access.
+> **Local Development & Evaluation:** In local development mode, you can self-register new attendee and organizer accounts directly through the registration form, or use the seeded development accounts provisioned by `npm run reset:clean` according to your local environment configuration.
 
 ---
 
@@ -49,7 +49,13 @@ For quick evaluation and academic demonstration, Meetior comes pre-seeded with c
 - **MySQL**: 8.0 or higher running on port `3306`
 
 ### 2. Configure Environment Variables
-Inside `meetior/backend/`, create or verify your `.env` file:
+Inside `meetior/backend/`, copy the example environment file and configure your local settings:
+
+```bash
+cp .env.example .env
+```
+
+Ensure your `.env` contains your local database and security settings:
 
 ```env
 PORT=5000
@@ -60,15 +66,15 @@ DB_HOST=localhost
 DB_PORT=3306
 DB_NAME=meetior_db
 DB_USER=root
-DB_PASSWORD=your_mysql_password
+DB_PASSWORD=your_mysql_password_here
 
-# Authentication & Security
-JWT_SECRET=meetior_super_secure_jwt_secret_2026
+# Authentication & Security (generate a long, cryptographically secure random string)
+JWT_SECRET=your_jwt_secret_key_here
 ADMIN_ENABLED=true
 
-# Optional Razorpay Gateway Credentials
-RAZORPAY_KEY_ID=rzp_test_meetior
-RAZORPAY_KEY_SECRET=meetior_test_secret
+# Optional Razorpay Gateway Credentials (leave blank for local simulated/database-only mode)
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
 ```
 
 ### 3. Install Dependencies
@@ -125,7 +131,7 @@ npm run reset:clean
 ### What `npm run clean:demo` Does:
 - Scans `meetior_db` and identifies all non-canonical test users (`mumbai_org_*`, `student_*`, temporary registrations).
 - Cascades and removes their created events, bookings, tickets, check-ins, payments, reviews, and notifications.
-- Preserves the canonical accounts (`admin@meetior.in`, `organizer@meetior.in`, `attendee@meetior.in`, and official community profiles).
+- Preserves default seed accounts and official community profiles.
 - Keeps your repository clean and ready for GitHub commits without test pollution.
 
 ---

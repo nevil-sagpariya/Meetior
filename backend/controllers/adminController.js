@@ -17,7 +17,7 @@ const {
 const { generateSecret, verifyToken, getOtpAuthUrl } = require('../utils/mfa');
 const notificationService = require('../services/notificationService');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'meetior_super_secure_jwt_secret_2026';
+const JWT_SECRET = process.env.JWT_SECRET;
 
 // Helper: Get client IP address
 function getClientIp(req) {
