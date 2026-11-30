@@ -1786,7 +1786,7 @@
 
     function initDemoBarState() {
       try {
-        const isCollapsed = localStorage.getItem('meetior_demo_bar_collapsed') === 'true';
+        const isCollapsed = localStorage.getItem('meetior_demo_bar_collapsed') !== 'false';
         const bar = document.getElementById('quickScreenBar');
         const badge = document.getElementById('demoBarCollapsedBadge');
         if (isCollapsed && bar && badge) {

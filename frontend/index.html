@@ -171,7 +171,7 @@
 
   <main class="main-stage">
     <!-- QUICK SCREEN PREVIEW BAR -->
-    <div id="quickScreenBar" class="demo-switcher">
+    <div id="quickScreenBar" class="demo-switcher hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:4px;" class="demo-bar-header">
         <span style="font-weight:700;">🧪 Quick Screen Preview:</span>
         <button type="button" class="btn-demo-collapse" onclick="toggleDemoBarVisibility()" title="Collapse Screen Preview Bar" style="background:none; border:none; font-family:var(--font-hand); font-size:0.95rem; color:#777; cursor:pointer; text-decoration:underline; padding:0 4px;">✕ Minimize</button>
@@ -194,7 +194,7 @@
         <button class="demo-pill guest-only" id="pill-login" onclick="navigateTo('login')">Log In</button>
       </div>
     </div>
-    <div id="demoBarCollapsedBadge" class="hidden" style="text-align:center; margin: 0 auto 10px;">
+    <div id="demoBarCollapsedBadge" style="text-align:center; margin: 0 auto 10px;">
       <button type="button" class="demo-pill" onclick="toggleDemoBarVisibility()" style="border-style:dashed; color:#777; font-size:0.88rem; padding:3px 14px;">
         🧪 Show Screen Shortcuts ▼
       </button>
@@ -844,7 +844,7 @@
               Password <span class="req-star">*</span>
             </label>
             <div class="input-icon-wrap">
-              <input id="regPass" type="password" class="sketch-input" style="padding-left:12px; padding-right:40px;" value="" placeholder="Enter strong password (e.g. Meetior2026)" autocomplete="new-password" oninput="validatePasswordLive()"/>
+              <input id="regPass" type="password" class="sketch-input" style="padding-left:12px; padding-right:40px;" value="" placeholder="Enter a strong password" autocomplete="new-password" oninput="validatePasswordLive()"/>
               <button type="button" class="eye-toggle-btn" onclick="togglePasswordField('regPass', 'eyeIconRegPass')" title="Show / Hide Password">
                 <svg id="eyeIconRegPass" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -984,10 +984,7 @@
               </div>
             </div>
 
-            <div style="margin-top: 10px; display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="demo-pill" onclick="fillValidRegistration()">✨ Auto-Fill Valid Data (Includes Phone +91 9876543210)</button>
-              <button type="button" class="demo-pill" onclick="showMockupErrorState()">🔄 Reset to Image Error State</button>
-            </div>
+            
           </div>
         </div>
 
@@ -1066,13 +1063,7 @@
           Log In →
         </button>
 
-        <div style="display:flex; justify-content:center; gap:8px; margin-top:10px; flex-wrap:wrap;">
-          <button type="button" class="demo-pill" onclick="quickLogin('Organizer', 'Organizer')">Demo Organizer (+91 9876543210)</button>
-          <button type="button" class="demo-pill" onclick="quickLogin('Nevil', 'Attendee')">Demo Attendee: Nevil Sagpariya (+91 9123456780)</button>
-        </div>
-        <div style="font-family: var(--font-hand); font-size: 0.96rem; color: #666; text-align: center; margin-top: 6px;">
-          💡 <em>Demo Phone Login:</em> Use mobile <strong>9876543210</strong> (Organizer) or <strong>9123456780</strong> (Nevil Sagpariya) (Password: <code>Meetior2026</code>)
-        </div>
+        
 
         <div class="auth-divider-footer">
           Don't have an account? <a onclick="navigateTo('register')">Sign up</a>
@@ -1120,7 +1111,7 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.5"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
             Administrator Email <span class="req-star">*</span>
           </label>
-          <input id="adminLoginEmail" type="email" class="sketch-input" placeholder="admin@meetior.in" autocomplete="username" required/>
+          <input id="adminLoginEmail" type="email" class="sketch-input" placeholder="Enter administrator email" autocomplete="username" required/>
         </div>
 
         <div class="form-group" style="margin-top: 12px;">
@@ -1143,11 +1134,7 @@
           Authenticate Administrator 🛡️ →
         </button>
 
-        <div style="display:flex; justify-content:center; gap:8px; margin-top:14px; flex-wrap:wrap;">
-          <button type="button" class="demo-pill" onclick="fillAdminDemoCredentials()" style="background:#e3f2fd; border-color:#1e90ff; color:#0d47a1;">
-            ⚡ Quick-Fill Super Admin (admin@meetior.in)
-          </button>
-        </div>
+        
 
         <div style="font-family: var(--font-hand); font-size: 0.92rem; color: #666; text-align: center; margin-top: 10px;">
           🔒 <strong>Protection:</strong> Sliding-window rate limiter active (5 attempts / 15-minute temporary lockout).
