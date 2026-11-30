@@ -266,11 +266,14 @@ meetior/
 │   ├── schema.sql                   # Clean MySQL DDL table schemas (25 tables)
 │   └── database-relationships.md    # Foreign keys and entity relationship reference
 └── frontend/
-    ├── index.html                   # Clean HTML5 markup & inline sketchbook styling (served by Express)
-    ├── js/                          # Modular frontend JavaScript controllers & assets
+    ├── index.html                   # Clean HTML5 SPA markup (served directly by Express)
+    ├── js/                          # Modular vanilla frontend controllers
     │   ├── app.js                   # Application state, router, API client, event handlers & checkout
     │   └── illustrations.js         # Hand-drawn SVG illustrations & category cover assets
-    ├── src/                         # Modular Vite + React 18 component suite & design tokens
+    ├── src/                         # Modular styling & React 18 component suite
+    │   ├── styles/
+    │   │   └── meetior.css          # Core hand-drawn sketchbook theme stylesheet
+    │   └── pages/                   # Modular React JSX page components
     ├── package.json                 # Frontend build dependencies (Vite, React 18)
     └── vite.config.js               # Vite build configuration (outputs to dist/)
 ```
