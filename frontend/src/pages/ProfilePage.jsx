@@ -133,22 +133,22 @@ export default function ProfilePage({ navigateTo, currentUser, showToast }) {
             <div style={{"position":"relative"}}>
               <input id="profileEditCity" type="text" className="sketch-input" placeholder="Type your city (e.g. Surat, Mumbai, Delhi, Ahmedabad)..." list="profileCitiesDatalist" autocomplete="off" style={{"width":"100%","boxSizing":"border-box"}} required />
               <datalist id="profileCitiesDatalist">
-                <option value="Ahmedabad">
-                <option value="Gandhinagar">
-                <option value="Surat">
-                <option value="Vadodara">
-                <option value="Rajkot">
-                <option value="Mumbai">
-                <option value="Pune">
-                <option value="Delhi">
-                <option value="Bengaluru">
-                <option value="Hyderabad">
-                <option value="Chennai">
-                <option value="Kolkata">
-                <option value="Jaipur">
-                <option value="Lucknow">
-                <option value="Indore">
-                <option value="Chandigarh">
+                <option value="Ahmedabad" />
+                <option value="Gandhinagar" />
+                <option value="Surat" />
+                <option value="Vadodara" />
+                <option value="Rajkot" />
+                <option value="Mumbai" />
+                <option value="Pune" />
+                <option value="Delhi" />
+                <option value="Bengaluru" />
+                <option value="Hyderabad" />
+                <option value="Chennai" />
+                <option value="Kolkata" />
+                <option value="Jaipur" />
+                <option value="Lucknow" />
+                <option value="Indore" />
+                <option value="Chandigarh" />
               </datalist>
             </div>
             <span className="city-hint-text" style={{"fontSize":"0.82rem","color":"#666","marginTop":"4px","display":"block"}}>Type any city in India — saving updates your browsing city and discovery feeds everywhere!</span>

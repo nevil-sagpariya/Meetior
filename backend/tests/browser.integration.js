@@ -1,9 +1,48 @@
 'use strict';
-const fs=require('fs'),path=require('path');
-module.exports=async function browserChecks({base,admin,org,mumbai,check}){
-  const packageRoot=process.env.MEETIOR_PLAYWRIGHT_MODULES || 'C:/Users/Admin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules';
-  const {chromium}=require(require.resolve('playwright',{paths:[packageRoot]}));
-  const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});
+const fs = require('fs'), path = require('path');
+
+function getChromium() {
+  try { return require('playwright').chromium; } catch (e) {}
+  const candidates = [
+    process.env.MEETIOR_PLAYWRIGHT_MODULES,
+    'C:/Users/Admin/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules'
+  ].filter(Boolean);
+  for (const p of candidates) {
+    try { return require(require.resolve('playwright', { paths: [p] })).chromium; } catch (e) {}
+  }
+  return null;
+}
+
+function getExecutablePath() {
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
+    return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  }
+  const edgeWin = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+  const chromeWin = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+  if (process.platform === 'win32') {
+    if (fs.existsSync(edgeWin)) return edgeWin;
+    if (fs.existsSync(chromeWin)) return chromeWin;
+  }
+  return undefined;
+}
+
+module.exports = async function browserChecks({ base, admin, org, mumbai, check }) {
+  const chromium = getChromium();
+  if (!chromium) {
+    console.log('Skipping browser checks: Playwright is not installed in the current environment.');
+    return;
+  }
+  const execPath = getExecutablePath();
+  const launchOptions = { headless: true };
+  if (execPath) launchOptions.executablePath = execPath;
+
+  let browser;
+  try {
+    browser = await chromium.launch(launchOptions);
+  } catch (err) {
+    console.log('Skipping browser checks: Unable to launch browser (' + err.message + ')');
+    return;
+  }
   const context=await browser.newContext({viewport:{width:1440,height:1000}});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));

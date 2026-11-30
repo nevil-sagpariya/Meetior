@@ -1,5 +1,7 @@
 # 🎨 MEETIOR — Local Event Discovery & Meetup Platform
 
+[![CI](https://github.com/nevil-sagpariya/Meetior/actions/workflows/ci.yml/badge.svg)](https://github.com/nevil-sagpariya/Meetior/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/Tests-150%20Passing-brightgreen?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/nevil-sagpariya/Meetior)
 [![Node.js](https://img.shields.io/badge/Node.js-v18+-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/Express.js-4.x-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://mysql.com)
@@ -9,9 +11,9 @@
 
 > **Final Semester Capstone Project (Semester 7)**  
 > **Backend Architecture:** Full-Stack Node.js, Express.js, MySQL (Sequelize ORM), REST APIs  
-> **Frontend Architecture:** Unified single-file zero-build SPA (`frontend/index.html`) served directly by Express; modular Vite + React component suite in `frontend/src` (`npm run build`)  
+> **Frontend Architecture:** Modular zero-dependency SPA (`frontend/index.html` + `frontend/js/`) served directly by Express; modular Vite + React 18 component architecture in `frontend/src`  
 > **UI Aesthetic:** Hand-Drawn Crayon & Playful Sketchbook Theme  
-> **Test Coverage:** 150 Automated Isolated Integration Tests (100% Pass)
+> **Test Coverage:** 150 Automated Isolated Integration Tests (100% Pass) & Continuous Integration (GitHub Actions)
 
 ---
 
@@ -240,6 +242,9 @@ npm test
 
 ```text
 meetior/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                   # GitHub Actions automated build & test CI pipeline
 ├── backend/
 │   ├── config/
 │   │   └── database.js              # Sequelize MySQL connection pool
@@ -261,9 +266,12 @@ meetior/
 │   ├── schema.sql                   # Clean MySQL DDL table schemas (25 tables)
 │   └── database-relationships.md    # Foreign keys and entity relationship reference
 └── frontend/
-    ├── index.html                   # Unified, zero-build single-file HTML5/CSS3/JS app (served by Express)
-    ├── src/                         # Modular Vite + React component suite & design tokens
-    ├── package.json                 # Frontend build dependencies (Vite, React, Lucide)
+    ├── index.html                   # Clean HTML5 markup & inline sketchbook styling (served by Express)
+    ├── js/                          # Modular frontend JavaScript controllers & assets
+    │   ├── app.js                   # Application state, router, API client, event handlers & checkout
+    │   └── illustrations.js         # Hand-drawn SVG illustrations & category cover assets
+    ├── src/                         # Modular Vite + React 18 component suite & design tokens
+    ├── package.json                 # Frontend build dependencies (Vite, React 18)
     └── vite.config.js               # Vite build configuration (outputs to dist/)
 ```
 

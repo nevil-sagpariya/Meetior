@@ -141,10 +141,17 @@ async function main() {
       responses[route] = await request('/api/admin/' + route,'GET',undefined,admin.token);
       check('Admin endpoint ' + route, responses[route].status===200 && responses[route].success, JSON.stringify(responses[route]).slice(0,200));
     }
-    const html = fs.readFileSync(path.join(__dirname,'../../frontend/index.html'),'utf8');
-    const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).join('\n');
+    const appJsPath = path.join(__dirname, '../../frontend/js/app.js');
+    const illustrationsJsPath = path.join(__dirname, '../../frontend/js/illustrations.js');
+    let scripts = '';
+    if (fs.existsSync(appJsPath)) {
+      scripts = (fs.existsSync(illustrationsJsPath) ? fs.readFileSync(illustrationsJsPath, 'utf8') + '\n' : '') + fs.readFileSync(appJsPath, 'utf8');
+    } else {
+      const html = fs.readFileSync(path.join(__dirname,'../../frontend/index.html'),'utf8');
+      scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).join('\n');
+    }
     new vm.Script(scripts);
-    check('Frontend inline JavaScript parses', true);
+    check('Frontend application JavaScript parses', true);
     for (const [fn,api,route,bodyId] of [
       ['loadAdminOverview','getAdminOverview','overview','admMonthlyChartBox'],
       ['loadAdminAttendees','getAdminAttendees','attendees','adminAttendeesTableBody'],
