@@ -1585,21 +1585,35 @@
       'bookings', 'saved', 'demands', 'scanner', 'notifications', 'profile', 'admin', 'my-events', 'revenue'
     ];
     let currentView = 'home';
+    const navigationHistory = [];
 
-    function navigateTo(viewName) {
+    function handleGlobalBack() {
+      if (navigationHistory.length > 0) {
+        const prev = navigationHistory.pop();
+        navigateTo(prev, false);
+      } else if (typeof window !== 'undefined' && window.history && window.history.length > 1) {
+        window.history.back();
+      } else {
+        navigateTo('home', false);
+      }
+    }
+    if (typeof window !== 'undefined') {
+      window.handleGlobalBack = handleGlobalBack;
+    }
+
+    function navigateTo(viewName, pushHistory = true) {
+      if (!viewName) viewName = 'home';
       // Feature toggle: Admin panel temporarily disabled for general users
       if ((viewName === 'admin' || viewName === 'admin-login') && !ENABLE_ADMIN_PORTAL && (!currentUser || currentUser.role !== 'Admin')) {
         showToast('🛡️ Admin Panel is currently disabled.');
-        if (currentView !== 'home') navigateTo('home');
+        if (currentView !== 'home') navigateTo('home', false);
         return;
       }
-
-      currentView = viewName;
 
       // Role protection: Admin is strictly for Admin users
       if (viewName === 'admin' && (!currentUser || currentUser.role !== 'Admin')) {
         showToast('🔒 System Administrator credentials required. Opening Admin Login...');
-        navigateTo('admin-login');
+        navigateTo('admin-login', pushHistory);
         return;
       }
 
@@ -1607,15 +1621,35 @@
       // Demand Engine is open to both Attendees and Organizers!
       if ((viewName === 'scanner' || viewName === 'create' || viewName === 'revenue' || viewName === 'my-events') && (!currentUser || currentUser.role !== 'Organizer')) {
         showToast('⚠️ Organizer login required to access this feature.');
-        navigateTo('login');
+        navigateTo('login', pushHistory);
         return;
       }
 
       // User account protection: Profile, Bookings, Saved, Notifications are strictly for logged-in users
       if ((viewName === 'profile' || viewName === 'bookings' || viewName === 'saved' || viewName === 'notifications') && !currentUser) {
         showToast('Please log in to access this page.');
-        navigateTo('login');
+        navigateTo('login', pushHistory);
         return;
+      }
+
+      // Record browser history & state stack (HTML5 History API)
+      if (pushHistory && currentView !== viewName) {
+        navigationHistory.push(currentView);
+        try {
+          if (typeof window !== 'undefined' && window.history && window.history.pushState) {
+            const newHash = (viewName === 'home') ? '' : '#' + viewName;
+            const newUrl = window.location.pathname + window.location.search + newHash;
+            window.history.pushState({ view: viewName }, '', newUrl);
+          }
+        } catch (_) {}
+      }
+
+      currentView = viewName;
+
+      // Update in-app return/back button visibility
+      const navBackBtn = (typeof document !== 'undefined') ? document.getElementById('navGlobalBackBtn') : null;
+      if (navBackBtn) {
+        navBackBtn.style.display = (viewName === 'home') ? 'none' : 'inline-flex';
       }
 
       // 1. Hide ALL view sections unconditionally
@@ -7527,6 +7561,20 @@
       localStorage.setItem('meetior_demo_wallet', '5000');
     }
 
+    // BROWSER BACK & FORWARD BUTTON NAVIGATION (HTML5 History API)
+    if (typeof window !== 'undefined') {
+      window.addEventListener('popstate', function(event) {
+        let targetView = 'home';
+        if (event.state && event.state.view) {
+          targetView = event.state.view;
+        } else if (window.location.hash) {
+          targetView = window.location.hash.replace('#', '').trim() || 'home';
+        }
+        if (navigationHistory.length > 0) navigationHistory.pop();
+        navigateTo(targetView, false);
+      });
+    }
+
     // INITIALIZATION
     // ============================================================================
     (async function initMeetior() {
@@ -7558,18 +7606,20 @@
       renderBrowseCards();
       if (currentUser) loadNotifications();
 
-      // Deep link or admin route check
-      const hash = window.location.hash;
-      const path = window.location.pathname;
-      if (hash === '#admin-login' || path === '/admin/login') {
-        navigateTo('admin-login');
-      } else if (hash === '#admin' || path === '/admin/dashboard') {
+      // Deep link or hash route check
+      const hash = (typeof window !== 'undefined' && window.location.hash) ? window.location.hash.replace('#', '').trim() : '';
+      const path = (typeof window !== 'undefined' && window.location.pathname) ? window.location.pathname : '';
+      if (hash === 'admin-login' || path === '/admin/login') {
+        navigateTo('admin-login', false);
+      } else if (hash === 'admin' || path === '/admin/dashboard') {
         if (currentUser && currentUser.role === 'Admin') {
-          navigateTo('admin');
+          navigateTo('admin', false);
         } else {
-          navigateTo('admin-login');
+          navigateTo('admin-login', false);
         }
+      } else if (hash && ALL_VIEWS.includes(hash)) {
+        navigateTo(hash, false);
       } else {
-        navigateTo('home'); // Opens directly on Home page ready to explore
+        navigateTo('home', false);
       }
     })();
