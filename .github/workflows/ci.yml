@@ -53,6 +53,8 @@ jobs:
           node -c server.js
           node -c config/index.js
           node -c config/database.js
-          for file in controllers/*.js models/*.js routes/*.js middlewares/*.js; do
-            node -c "$file"
+          for file in controllers/*.js models/*.js routes/*.js middleware/*.js services/*.js utils/*.js; do
+            if [ -f "$file" ]; then
+              node -c "$file"
+            fi
           done
