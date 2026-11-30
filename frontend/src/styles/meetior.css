@@ -1327,11 +1327,20 @@
       display: block;
       font-size: 1rem;
       margin-top: 2px;
+      color: #1a1a1a;
     }
 
     .role-option-card span {
       font-size: 0.82rem;
       color: #555;
+    }
+
+    .role-option-card.selected-valid strong {
+      color: #1b5e20;
+    }
+
+    .role-option-card.selected-error strong {
+      color: #a92323;
     }
 
     .auth-divider-footer {
@@ -1646,6 +1655,52 @@
       background: #252b3b !important;
       color: #f1f2f6 !important;
       border-color: #3b4256 !important;
+    }
+    body.theme-night .role-option-card {
+      background: #161923 !important;
+      border-color: #3b4256 !important;
+      color: #f1f2f6 !important;
+    }
+    body.theme-night .role-option-card strong {
+      color: #f8fafc !important;
+    }
+    body.theme-night .role-option-card span {
+      color: #94a3b8 !important;
+    }
+    body.theme-night .role-option-card .role-radio {
+      border-color: #64748b !important;
+    }
+    body.theme-night .role-option-card.selected-valid {
+      background: #0f2d1e !important;
+      border-color: #22c55e !important;
+    }
+    body.theme-night .role-option-card.selected-valid strong {
+      color: #4ade80 !important;
+    }
+    body.theme-night .role-option-card.selected-valid span {
+      color: #86efac !important;
+    }
+    body.theme-night .role-option-card.selected-valid .role-radio {
+      border-color: #22c55e !important;
+    }
+    body.theme-night .role-option-card.selected-valid .role-radio::after {
+      background: #22c55e !important;
+    }
+    body.theme-night .role-option-card.selected-error {
+      background: #2b1216 !important;
+      border-color: #ef4444 !important;
+    }
+    body.theme-night .role-option-card.selected-error strong {
+      color: #f87171 !important;
+    }
+    body.theme-night .role-option-card.selected-error span {
+      color: #fca5a5 !important;
+    }
+    body.theme-night .role-option-card.selected-error .role-radio {
+      border-color: #ef4444 !important;
+    }
+    body.theme-night .role-option-card.selected-error .role-radio::after {
+      background: #ef4444 !important;
     }
 
     /* BUTTONS & PILLS */
