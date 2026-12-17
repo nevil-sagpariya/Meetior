@@ -1,65 +1,65 @@
 'use strict';
 
-require('dotenv').config();
+const path = require('path');
+const fs = require('fs');
+const envPath = path.join(__dirname, '..', '.env');
+require('dotenv').config({ path: envPath });
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
-const fs = require('fs');
-const path = require('path');
 
 const DB_NAME = process.env.DB_NAME || 'meetior_db';
 const DB_USER = process.env.DB_USER || 'root';
 const DB_HOST = process.env.DB_HOST || 'localhost';
-const DB_PORT = parseInt(process.env.DB_PORT) || 3306;
+const DB_PORT = parseInt(process.env.DB_PORT, 10) || 3306;
+const DB_PASSWORD = process.env.DB_PASSWORD;
 
-// Passwords to attempt
-const CANDIDATE_PASSWORDS = [
-  process.env.DB_PASSWORD,
-  'Nevil@90',
-  'Nevil@99',
-  '',
-  'root'
-].filter((v, idx, arr) => arr.indexOf(v) === idx);
-
-async function findWorkingConnection() {
-  for (const pwd of CANDIDATE_PASSWORDS) {
-    try {
-      const conn = await mysql.createConnection({
-        host: DB_HOST,
-        port: DB_PORT,
-        user: DB_USER,
-        password: pwd
-      });
-      console.log(`✅ MySQL authentication succeeded with password: "${pwd ? '***' : '(empty)'}"`);
-      return { conn, workingPassword: pwd };
-    } catch (err) {
-      // try next
-    }
+function assertEnvConfigured() {
+  if (!fs.existsSync(envPath)) {
+    throw new Error(
+      'Missing meetior/backend/.env file. Copy backend/.env.example to backend/.env and configure DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, and JWT_SECRET.'
+    );
   }
-  throw new Error(`Could not authenticate with any candidate password. Please ensure MySQL is running on port ${DB_PORT}.`);
+  if (DB_PASSWORD === undefined || DB_PASSWORD === 'your_mysql_password_here') {
+    throw new Error(
+      'DB_PASSWORD is not configured in meetior/backend/.env. Set your local MySQL password in backend/.env before running the seeder.'
+    );
+  }
+  const demoPw = process.env.DEMO_USER_PASSWORD;
+  if (!demoPw || demoPw === 'set_a_strong_demo_user_password' || demoPw.length < 8) {
+    throw new Error(
+      'DEMO_USER_PASSWORD is missing or too weak in meetior/backend/.env. Set a password of at least 8 characters in DEMO_USER_PASSWORD before running the seeder.'
+    );
+  }
+}
+
+async function connectMySQL() {
+  try {
+    const conn = await mysql.createConnection({
+      host: DB_HOST,
+      port: DB_PORT,
+      user: DB_USER,
+      password: DB_PASSWORD
+    });
+    console.log(`✅ Connected to MySQL (${DB_HOST}:${DB_PORT} as ${DB_USER}).`);
+    return conn;
+  } catch (err) {
+    throw new Error(
+      `MySQL connection failed (${err.code || err.message}). Verify MySQL is running on port ${DB_PORT} and check DB_USER / DB_PASSWORD in meetior/backend/.env.`
+    );
+  }
 }
 
 async function seedDatabase() {
   console.log('🌱 Starting Meetior Database Seeder...');
+  assertEnvConfigured();
 
   // 1. Connect without DB selected to ensure DB exists
-  const { conn, workingPassword } = await findWorkingConnection();
+  const conn = await connectMySQL();
   await conn.query(`CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
   console.log(`✅ Database \`${DB_NAME}\` is verified.`);
   await conn.end();
 
-  // Update .env if the working password differed
-  if (process.env.DB_PASSWORD !== workingPassword) {
-    process.env.DB_PASSWORD = workingPassword;
-    const envPath = path.join(__dirname, '..', '.env');
-    if (fs.existsSync(envPath)) {
-      let envContent = fs.readFileSync(envPath, 'utf8');
-      envContent = envContent.replace(/DB_PASSWORD=.*/, `DB_PASSWORD=${workingPassword}`);
-      fs.writeFileSync(envPath, envContent);
-      console.log('✅ Updated .env with working MySQL password.');
-    }
-  }
-
-  // 2. Initialize Sequelize with working password
+  // 2. Initialize Sequelize using configured .env credentials
   const {
     sequelize,
     User,
@@ -103,8 +103,9 @@ async function seedDatabase() {
   console.log(`✅ Seeded ${categoriesData.length} categories.`);
 
   // 4. Seed Users
+  const seedPassword = process.env.DEMO_USER_PASSWORD;
   const salt = await bcrypt.genSalt(10);
-  const passwordHash = await bcrypt.hash('Meetior2026', salt);
+  const passwordHash = await bcrypt.hash(seedPassword, salt);
 
   const [organizer] = await User.findOrCreate({
     where: { email: 'organizer@meetior.in' },
@@ -129,7 +130,7 @@ async function seedDatabase() {
       phone_number: '9123456780'
     }
   });
-  console.log('✅ Seeded demo accounts: organizer@meetior.in and attendee@meetior.in (Password: Meetior2026)');
+  console.log('✅ Seeded development accounts: organizer@meetior.in and attendee@meetior.in');
 
   // 5. Seed Locations & Events
   const sampleEvents = [

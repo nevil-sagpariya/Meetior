@@ -32,21 +32,20 @@ console.log('='.repeat(65));
 async function runDiagnostics() {
   let issuesFound = 0;
 
-  // 1. Check .env file
+  // 1. Check .env file (never overwrite an existing .env file)
   console.log('\n[1/5] Checking configuration (.env file)...');
   if (!fs.existsSync(envPath)) {
     issuesFound++;
-    console.log('  ⚠️  Missing .env file!');
-    if (fs.existsSync(envExamplePath)) {
-      fs.copyFileSync(envExamplePath, envPath);
-      console.log('  ✅ Automatically created .env from .env.example for you.');
-      console.log('  👉 Please open meetior/backend/.env and set your DB_PASSWORD.');
-    } else {
-      console.log('  ❌ .env.example not found. Please create .env manually.');
-    }
-  } else {
-    console.log('  ✅ .env file found.');
+    console.log('  ❌ Missing meetior/backend/.env file!');
+    console.log('  👉 Setup instructions:');
+    console.log('     1. Copy the template: cp backend/.env.example backend/.env');
+    console.log('     2. Set DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, and JWT_SECRET in backend/.env');
+    console.log('     3. Re-run: npm run check');
+    console.log('\n' + '='.repeat(65) + '\n');
+    process.exitCode = 1;
+    return;
   }
+  console.log('  ✅ .env file found.');
 
   // Load environment variables
   require('dotenv').config({ path: envPath });
@@ -54,80 +53,56 @@ async function runDiagnostics() {
   const host = process.env.DB_HOST || 'localhost';
   const port = parseInt(process.env.DB_PORT, 10) || 3306;
   const user = process.env.DB_USER || 'root';
-  const password = process.env.DB_PASSWORD || '';
+  const password = process.env.DB_PASSWORD;
   const database = process.env.DB_NAME || 'meetior_db';
+  const jwtSecret = process.env.JWT_SECRET || '';
 
   console.log(`\n[2/5] Connection settings detected:`);
   console.log(`  • Host: ${host}:${port}`);
   console.log(`  • User: ${user}`);
-  console.log(`  • Password: ${password ? '********' : '(empty / no password)'}`);
+  console.log(`  • DB_PASSWORD: ${password === undefined ? '(unset)' : (password ? '********' : '(empty)')}`);
   console.log(`  • Target DB: ${database}`);
 
-  // 2. Test raw MySQL connection
+  if (password === undefined || password === 'your_mysql_password_here') {
+    issuesFound++;
+    console.log('  ❌ DB_PASSWORD is missing or still uses the example placeholder in meetior/backend/.env.');
+    console.log('     👉 Open meetior/backend/.env and set DB_PASSWORD to your local MySQL password.');
+    console.log('\n' + '='.repeat(65) + '\n');
+    process.exitCode = 1;
+    return;
+  }
+
+  if (!jwtSecret || jwtSecret === 'change_this_to_a_long_random_secret' || jwtSecret.length < 16) {
+    issuesFound++;
+    console.log('  ⚠️  JWT_SECRET is missing, weak, or still uses the example placeholder in meetior/backend/.env.');
+    console.log('     👉 Generate a strong random secret (32+ chars) and set JWT_SECRET in meetior/backend/.env.');
+  }
+
+  // 2. Test raw MySQL connection using .env credentials only
   console.log('\n[3/5] Testing MySQL Server connection...');
   let rootConn;
-  let activePassword = password;
   try {
     rootConn = await mysql.createConnection({
       host,
       port,
       user,
-      password: activePassword
+      password
     });
     console.log('  ✅ Successfully authenticated to MySQL server!');
   } catch (err) {
+    issuesFound++;
     if (err.code === 'ER_ACCESS_DENIED_ERROR') {
-      console.log('  ⚠️  Password in .env was rejected. Auto-detecting your MySQL password on this PC...');
-      const candidates = ['', 'root', '1234', '123456', '12345678', 'admin', 'password', 'Nevil@99', 'mysql'];
-      let recovered = false;
-
-      for (const cand of candidates) {
-        if (cand === password) continue;
-        try {
-          const testConn = await mysql.createConnection({ host, port, user, password: cand });
-          rootConn = testConn;
-          activePassword = cand;
-          recovered = true;
-          console.log(`  🎉 FOUND WORKING PASSWORD: "${cand}"`);
-          
-          // Auto-update .env file
-          if (fs.existsSync(envPath)) {
-            let envContent = fs.readFileSync(envPath, 'utf8');
-            envContent = envContent.replace(/DB_PASSWORD=.*/g, `DB_PASSWORD=${cand}`);
-            fs.writeFileSync(envPath, envContent, 'utf8');
-            console.log('  ✅ Automatically updated DB_PASSWORD in your .env file!');
-          }
-          break;
-        } catch (_) {
-          // continue checking
-        }
-      }
-
-      if (!recovered) {
-        issuesFound++;
-        console.log('  ❌ MySQL Connection Failed: Password or username rejected by MySQL.');
-        console.log('     💡 FIX: The password in meetior/backend/.env is incorrect for this PC!');
-        console.log('        1. Open "meetior/backend/.env" in Notepad.');
-        console.log('        2. Change DB_PASSWORD= to whatever password you chose when downloading MySQL on this PC.');
-        console.log('\n' + '='.repeat(65));
-        return;
-      }
+      console.log('  ❌ MySQL Connection Failed: Access denied for configured DB_USER / DB_PASSWORD.');
+      console.log('     💡 FIX: Update DB_USER and DB_PASSWORD in meetior/backend/.env to match your local MySQL instance.');
     } else if (err.code === 'ECONNREFUSED') {
-      issuesFound++;
-      console.log('  ❌ MySQL Connection Failed:');
-      console.log('     👉 Error: Could not connect to MySQL on port ' + port + '.');
-      console.log('     💡 FIX: MySQL service is NOT running on this computer.');
-      console.log('        1. Press Windows Key + R, type "services.msc" and press Enter.');
-      console.log('        2. Find "MySQL80" (or "MySQL") in the list.');
-      console.log('        3. Right-click and choose "Start".');
-      console.log('\n' + '='.repeat(65));
-      return;
+      console.log('  ❌ MySQL Connection Failed: Could not connect to MySQL on port ' + port + '.');
+      console.log('     💡 FIX: Ensure the MySQL service is running (e.g., MySQL80 in services.msc on Windows).');
     } else {
-      issuesFound++;
       console.log('  ❌ MySQL Connection Failed: ' + err.message);
-      console.log('\n' + '='.repeat(65));
-      return;
     }
+    console.log('\n' + '='.repeat(65) + '\n');
+    process.exitCode = 1;
+    return;
   }
 
   // 3. Check if database exists
@@ -156,7 +131,7 @@ async function runDiagnostics() {
       host,
       port,
       user,
-      password: activePassword,
+      password,
       database
     });
 

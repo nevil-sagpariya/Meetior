@@ -7,40 +7,56 @@ erDiagram
 
     USERS ||--o{ EVENTS : organizes
     CATEGORIES ||--o{ EVENTS : classifies
-    EVENTS ||--o{ EVENT_PHOTOS : exhibits
-    EVENTS ||--o{ REGISTRATIONS : admits
-    USERS ||--o{ REGISTRATIONS : books
-    REGISTRATIONS ||--|| EVENT_TICKETS : generates
-    EVENTS ||--o{ EVENT_TICKETS : issues
-    EVENT_TICKETS ||--o| CHECK_INS : records
-    USERS ||--o{ CHECK_INS : verifies
-    REGISTRATIONS ||--o| PAYMENTS : settles
-    USERS ||--o{ SAVED_EVENTS : bookmarks
-    EVENTS ||--o{ SAVED_EVENTS : bookmarked_in
+    LOCATIONS ||--o{ EVENTS : hosts
+    EVENTS ||--o{ EVENTS : original_event_sessions
 
-    EVENTS ||--o| MOTION_SECOND_CHANCES : enables
-    MOTION_SECOND_CHANCES ||--o{ SECOND_CHANCE_REQUESTS : accumulates
+    EVENTS ||--o{ EVENT_IMAGES : has_images
+    USERS ||--o{ EVENT_INTERACTIONS : performs
+    EVENTS ||--o{ EVENT_INTERACTIONS : receives
+
+    USERS ||--o{ EVENT_REGISTRATIONS : books
+    EVENTS ||--o{ EVENT_REGISTRATIONS : admits
+    EVENT_REGISTRATIONS ||--o| PAYMENTS : settles
+    EVENT_REGISTRATIONS ||--o| EVENT_TICKETS : issues
+    EVENT_TICKETS ||--o| EVENT_CHECK_INS : verified_by
+    EVENTS ||--o{ EVENT_CHECK_INS : tracks
+    USERS ||--o{ EVENT_CHECK_INS : scans
+
+    EVENTS ||--o{ SECOND_CHANCE_REQUESTS : receives
     USERS ||--o{ SECOND_CHANCE_REQUESTS : requests
+    EVENTS ||--o| SECOND_CHANCE_RESPONSES : answered_by
+    USERS ||--o{ SECOND_CHANCE_RESPONSES : responds
+    EVENTS ||--o{ SECOND_CHANCE_RESPONSES : new_session_event
 
-    USERS ||--o{ DEMAND_REQUESTS : creates
-    CATEGORIES ||--o{ DEMAND_REQUESTS : tags
-    DEMAND_REQUESTS ||--o{ DEMAND_SUPPORTERS : gathers
-    USERS ||--o{ DEMAND_SUPPORTERS : endorses
+    USERS ||--o{ EVENT_DEMANDS : creates
+    CATEGORIES ||--o{ EVENT_DEMANDS : categorizes
+    EVENTS ||--o{ EVENT_DEMANDS : fulfills
+    EVENT_DEMANDS ||--o{ DEMAND_SUPPORTERS : upvoted_by
+    USERS ||--o{ DEMAND_SUPPORTERS : supports
+    EVENT_DEMANDS ||--o{ DEMAND_RESPONSES : receives
+    USERS ||--o{ DEMAND_RESPONSES : responds
+    EVENTS ||--o{ DEMAND_RESPONSES : linked_to
+
+    USERS ||--o{ NOTIFICATIONS : receives
+    EVENTS ||--o{ NOTIFICATIONS : triggers
+    USERS ||--o{ NOTIFICATION_DELIVERIES : scheduled_for
+    EVENTS ||--o{ NOTIFICATION_DELIVERIES : reminds_about
 
     EVENTS ||--o{ EVENT_REVIEWS : receives
-    USERS ||--o{ EVENT_REVIEWS : authors
-    USERS ||--o{ IN_APP_NOTIFICATIONS : notifies
+    USERS ||--o{ EVENT_REVIEWS : writes
 
     USERS ||--o{ REPORTS : submits
-    EVENTS ||--o{ REPORTS : flagged_in
+    USERS ||--o{ REPORTS : reviews
     EVENTS ||--o{ EVENT_MODERATION : undergoes
-    USERS ||--o{ EVENT_MODERATION : moderates
-    USERS ||--o{ ADMIN_AUDIT_LOGS : actions
+    USERS ||--o{ EVENT_MODERATION : executes
+    USERS ||--o{ ADMIN_AUDIT_LOGS : records
+    USERS ||--o{ PLATFORM_SETTINGS : updates
 
     STATES {
         int state_id PK
         string state_name
         string state_code
+        enum type
     }
 
     DISTRICTS {
@@ -53,6 +69,7 @@ erDiagram
         int city_id PK
         int district_id FK
         string city_name
+        boolean is_popular
     }
 
     POSTAL_CODES {
@@ -65,188 +82,271 @@ erDiagram
         string locality_name
     }
 
-    USERS {
-        int user_id PK
-        string full_name
-        string email
-        string password_hash
-        string role
-        string phone_number
-        string pincode
+    LOCATIONS {
+        int location_id PK
+        string venue_name
+        string formatted_address
+        string locality
         string city
         string district
         string state
-        string account_status
+        string postal_code
+        string country_code
+        decimal latitude
+        decimal longitude
+        string google_place_id
+        string discovery_city
         datetime created_at
+        datetime updated_at
+    }
+
+    USERS {
+        int user_id PK
+        string name
+        string email
+        string password_hash
+        enum role
+        enum admin_role
+        boolean mfa_enabled
+        string mfa_secret
+        datetime last_login_at
+        enum account_status
+        string profile_image
+        string city
+        string district
+        string state
+        string pincode
+        string phone_number
+        datetime created_at
+        datetime updated_at
     }
 
     CATEGORIES {
         int category_id PK
-        string category_name
-        string icon_name
-        string description
+        string name
+        string slug
+        string icon
+        boolean is_active
     }
 
     EVENTS {
         int event_id PK
         int organizer_id FK
         int category_id FK
+        int location_id FK
+        int original_event_id FK
         string title
-        string description
-        datetime start_date_time
-        datetime end_date_time
-        string venue_name
-        string address_line
-        string pincode
-        string city
-        string district
-        string state
+        text description
+        datetime start_datetime
+        datetime end_datetime
+        datetime registration_deadline
+        int capacity
         decimal price
-        boolean is_paid
-        int max_capacity
-        string status
-        string moderation_status
-        string cover_image_url
+        string currency
+        enum status
+        enum moderation_status
+        boolean special_code_enabled
+        datetime created_at
+        datetime updated_at
+    }
+
+    EVENT_IMAGES {
+        int image_id PK
+        int event_id FK
+        string original_image_path
+        string sketch_image_path
+        enum generation_status
+        text generation_error
+        datetime created_at
+        datetime updated_at
+    }
+
+    EVENT_INTERACTIONS {
+        int interaction_id PK
+        int user_id FK
+        int event_id FK
+        enum interaction_type
         datetime created_at
     }
 
-    EVENT_PHOTOS {
-        int photo_id PK
-        int event_id FK
-        string photo_url
-        datetime uploaded_at
-    }
-
-    REGISTRATIONS {
+    EVENT_REGISTRATIONS {
         int registration_id PK
         int user_id FK
         int event_id FK
-        int quantity
-        decimal total_amount
-        string status
+        enum registration_status
         datetime registered_at
-    }
-
-    EVENT_TICKETS {
-        int ticket_id PK
-        int registration_id FK
-        int event_id FK
-        string ticket_code
-        string qr_payload_hash
-        string qr_code_url
-        boolean is_valid
-        datetime issued_at
-    }
-
-    CHECK_INS {
-        int check_in_id PK
-        int ticket_id FK
-        int scanned_by FK
-        datetime check_in_time
-        string device_info
+        datetime cancelled_at
     }
 
     PAYMENTS {
         int payment_id PK
         int registration_id FK
-        string razorpay_order_id
-        string razorpay_payment_id
-        string razorpay_signature
+        string gateway
+        string gateway_order_id
+        string gateway_payment_id
         decimal amount
         string currency
-        string status
+        enum status
+        string payment_mode
+        datetime paid_at
         datetime created_at
     }
 
-    SAVED_EVENTS {
-        int save_id PK
-        int user_id FK
-        int event_id FK
-        datetime created_at
+    EVENT_TICKETS {
+        int ticket_id PK
+        int registration_id FK
+        string public_ticket_number
+        string qr_token_hash
+        enum ticket_status
+        datetime issued_at
+        datetime invalidated_at
     }
 
-    MOTION_SECOND_CHANCES {
-        int motion_id PK
+    EVENT_CHECK_INS {
+        int checkin_id PK
+        int ticket_id FK
         int event_id FK
-        int target_attendees
-        int current_requests
-        string status
-        datetime created_at
+        int checked_in_by FK
+        datetime checked_in_at
     }
 
     SECOND_CHANCE_REQUESTS {
         int request_id PK
-        int motion_id FK
+        int original_event_id FK
         int user_id FK
-        datetime requested_at
+        text message
+        datetime created_at
+        datetime updated_at
     }
 
-    DEMAND_REQUESTS {
+    SECOND_CHANCE_RESPONSES {
+        int response_id PK
+        int original_event_id FK
+        int organizer_id FK
+        enum status
+        text response_message
+        int new_session_event_id FK
+        datetime updated_at
+    }
+
+    EVENT_DEMANDS {
         int demand_id PK
         int created_by FK
-        int category_id FK
         string title
-        string description
+        text description
+        int category_id FK
         string city
-        string district
-        string state
-        int support_count
-        string status
+        string preferred_location
+        date preferred_date
+        enum status
+        int linked_event_id FK
         datetime created_at
+        datetime updated_at
     }
 
     DEMAND_SUPPORTERS {
-        int support_id PK
+        int supporter_id PK
         int demand_id FK
         int user_id FK
-        datetime supported_at
+        datetime created_at
+    }
+
+    DEMAND_RESPONSES {
+        int response_id PK
+        int demand_id FK
+        int organizer_id FK
+        enum status
+        text response_message
+        int linked_event_id FK
+        datetime created_at
+        datetime updated_at
+    }
+
+    NOTIFICATIONS {
+        int notification_id PK
+        int user_id FK
+        string notification_type
+        string title
+        text message
+        int related_event_id FK
+        int related_demand_id
+        boolean is_read
+        datetime created_at
+    }
+
+    NOTIFICATION_DELIVERIES {
+        int delivery_id PK
+        int user_id FK
+        int event_id FK
+        string notification_type
+        string reminder_offset
+        datetime scheduled_for
+        datetime delivered_at
+        enum status
+        string deduplication_key
     }
 
     EVENT_REVIEWS {
         int review_id PK
         int event_id FK
         int user_id FK
-        int rating
-        string review_text
+        tinyint rating
+        text comment
+        enum status
         datetime created_at
-    }
-
-    IN_APP_NOTIFICATIONS {
-        int notification_id PK
-        int user_id FK
-        string title
-        string message
-        string type
-        boolean is_read
-        datetime created_at
+        datetime updated_at
     }
 
     REPORTS {
         int report_id PK
-        int reported_by FK
-        int event_id FK
+        int reporter_id FK
+        enum target_type
+        int target_id
         string reason
-        string description
-        string status
+        text description
+        enum status
+        int reviewed_by FK
+        datetime reviewed_at
         datetime created_at
+        datetime updated_at
     }
 
     EVENT_MODERATION {
         int moderation_id PK
         int event_id FK
         int admin_id FK
-        string action
-        string reason
+        enum action
+        text reason
         datetime created_at
     }
 
     ADMIN_AUDIT_LOGS {
-        int log_id PK
+        int audit_id PK
         int admin_id FK
-        string action_type
-        string target_entity
-        int entity_id
-        string details
+        string action
+        string target_type
+        int target_id
+        text reason
+        json metadata_json
         string ip_address
+        datetime created_at
+    }
+
+    PLATFORM_SETTINGS {
+        int setting_id PK
+        string setting_key
+        text setting_value
+        string category
+        string description
+        int updated_by FK
+        datetime created_at
+        datetime updated_at
+    }
+
+    ADMIN_ROLE_PERMISSIONS {
+        int permission_id PK
+        enum role_name
+        string permission_key
+        string description
         datetime created_at
     }

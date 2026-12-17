@@ -598,9 +598,35 @@ const demoWalletPay = async (req, res) => {
 const getUpiQr = async (req, res) => {
   try {
     const QRCode = require('qrcode');
-    const amount = parseFloat(req.query.amount || 0).toFixed(2);
-    const regId = req.query.reg_id || '0';
+    const regId = parseInt(req.query.reg_id, 10);
+    if (!Number.isInteger(regId) || regId <= 0) {
+      return res.status(400).json({ success: false, message: 'Valid reg_id is required.' });
+    }
+
+    const reg = await EventRegistration.findByPk(regId, {
+      include: [{ model: Event, as: 'event', attributes: ['event_id', 'title', 'price', 'currency'] }]
+    });
+    if (!reg) {
+      return res.status(404).json({ success: false, message: 'Registration not found.' });
+    }
+    if (Number(reg.user_id) !== Number(req.user.user_id)) {
+      return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
+    if (reg.registration_status === 'Cancelled') {
+      return res.status(400).json({ success: false, message: 'Cannot generate payment QR for a cancelled registration.' });
+    }
+
+    const eventAmount = parseFloat(reg.event?.price || 0);
+    if (!Number.isFinite(eventAmount) || eventAmount <= 0) {
+      return res.status(400).json({ success: false, message: 'This event does not require paid UPI checkout.' });
+    }
+    const amount = eventAmount.toFixed(2);
+
     const cleanUpiId = (req.query.upi_id || 'meetior.events@okhdfcbank').trim();
+    if (!/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9]{2,64}$/.test(cleanUpiId)) {
+      return res.status(400).json({ success: false, message: 'Invalid UPI ID format.' });
+    }
+
     const upiUri = `upi://pay?pa=${cleanUpiId}&pn=Meetior%20Events&am=${amount}&cu=INR&tn=Meetior%20Pass%20${regId}`;
     const qrDataUrl = await QRCode.toDataURL(upiUri, {
       width: 260,

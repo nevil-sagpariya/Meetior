@@ -2433,8 +2433,9 @@ const deleteUser = async (req, res) => {
       admin_id: req.user.user_id,
       action: 'USER_DELETED',
       target_type: 'User',
-      target_id: String(userId),
-      details: JSON.stringify({ name: targetUser.name, email: targetUser.email, role: targetUser.role }),
+      target_id: userId,
+      reason: `Deleted user "${targetUser.name}" (${targetUser.email})`,
+      metadata_json: { name: targetUser.name, email: targetUser.email, role: targetUser.role },
       ip_address: getClientIp(req)
     }, { transaction: t });
 
@@ -2450,9 +2451,17 @@ const deleteUser = async (req, res) => {
 // POST /api/admin/users/create
 const createUser = async (req, res) => {
   try {
-    const { name, email, password, role = 'Attendee', city = 'Ahmedabad', phone_number = '', admin_role = null } = req.body;
+    const { name, email, password, role = 'Attendee', city = 'Ahmedabad', phone_number = '', admin_role } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: 'Name, email, and password are required.' });
+    }
+
+    const VALID_ROLES = ['Admin', 'Organizer', 'Attendee'];
+    const resolvedRole = VALID_ROLES.includes(role) ? role : 'Attendee';
+    const VALID_ADMIN_ROLES = ['Super Admin', 'Event Moderator', 'Support Admin', 'Finance Admin'];
+
+    if (resolvedRole === 'Admin' && admin_role && !VALID_ADMIN_ROLES.includes(admin_role)) {
+      return res.status(400).json({ success: false, message: 'Invalid admin_role. Must be Super Admin, Event Moderator, Support Admin, or Finance Admin.' });
     }
 
     const cleanEmail = email.toLowerCase().trim();
@@ -2464,23 +2473,28 @@ const createUser = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(password, salt);
 
-    const newUser = await User.create({
+    const userPayload = {
       name: name.trim(),
       email: cleanEmail,
       password_hash,
-      role: ['Admin', 'Organizer', 'Attendee'].includes(role) ? role : 'Attendee',
+      role: resolvedRole,
       city: city.trim(),
-      phone_number: phone_number.trim(),
+      phone_number: phone_number ? phone_number.trim() : null,
       account_status: 'active',
-      admin_role: role === 'Admin' ? (admin_role || 'Operations Admin') : null
-    });
+    };
+    if (resolvedRole === 'Admin') {
+      userPayload.admin_role = VALID_ADMIN_ROLES.includes(admin_role) ? admin_role : 'Support Admin';
+    }
+
+    const newUser = await User.create(userPayload);
 
     await AdminAuditLog.create({
       admin_id: req.user.user_id,
       action: 'USER_CREATED',
       target_type: 'User',
-      target_id: String(newUser.user_id),
-      details: JSON.stringify({ name: newUser.name, email: newUser.email, role: newUser.role }),
+      target_id: newUser.user_id,
+      reason: `Admin created ${newUser.role} account for "${newUser.name}" (${newUser.email})`,
+      metadata_json: { name: newUser.name, email: newUser.email, role: newUser.role, admin_role: resolvedRole === 'Admin' ? newUser.admin_role : null },
       ip_address: getClientIp(req)
     });
 
@@ -2541,8 +2555,9 @@ const deleteEvent = async (req, res) => {
       admin_id: req.user.user_id,
       action: 'EVENT_DELETED',
       target_type: 'Event',
-      target_id: String(eventId),
-      details: JSON.stringify({ title: targetEvent.title, organizer_id: targetEvent.organizer_id }),
+      target_id: eventId,
+      reason: `Admin deleted event "${targetEvent.title}"`,
+      metadata_json: { title: targetEvent.title, organizer_id: targetEvent.organizer_id },
       ip_address: getClientIp(req)
     }, { transaction: t });
 
@@ -2615,8 +2630,9 @@ const createAdminEvent = async (req, res) => {
       admin_id: req.user.user_id,
       action: 'EVENT_CREATED',
       target_type: 'Event',
-      target_id: String(newEvent.event_id),
-      details: JSON.stringify({ title: newEvent.title, organizer_id: finalOrgId }),
+      target_id: newEvent.event_id,
+      reason: `Admin created event "${newEvent.title}"`,
+      metadata_json: { title: newEvent.title, organizer_id: finalOrgId },
       ip_address: getClientIp(req)
     });
 
@@ -2647,8 +2663,9 @@ const deleteCategory = async (req, res) => {
       admin_id: req.user.user_id,
       action: 'CATEGORY_DELETED',
       target_type: 'Category',
-      target_id: String(catId),
-      details: JSON.stringify({ name: cat.name, slug: cat.slug }),
+      target_id: catId,
+      reason: `Admin deleted category "${cat.name}"`,
+      metadata_json: { name: cat.name, slug: cat.slug },
       ip_address: getClientIp(req)
     });
 
@@ -2669,8 +2686,9 @@ const cleanDemoData = async (req, res) => {
       admin_id: req.user.user_id,
       action: 'PURGE_DEMO_DATA',
       target_type: 'Database',
-      target_id: 'meetior_db',
-      details: JSON.stringify(result),
+      target_id: 0,
+      reason: 'Purged non-canonical demo users and temporary test records',
+      metadata_json: result,
       ip_address: getClientIp(req)
     });
 
@@ -2696,8 +2714,9 @@ const seedDemoData = async (req, res) => {
       admin_id: req.user.user_id,
       action: 'SEED_DEMO_DATA',
       target_type: 'Database',
-      target_id: 'meetior_db',
-      details: 'Public gatherings and events re-seeded',
+      target_id: 0,
+      reason: 'Public gatherings and events re-seeded',
+      metadata_json: { database: process.env.DB_NAME || 'meetior_db' },
       ip_address: getClientIp(req)
     });
 

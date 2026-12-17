@@ -10,9 +10,26 @@ const { startReminderWorker } = require('./jobs/reminderWorker');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Enable CORS
+// Enable CORS using configured FRONTEND_URL (localhost fallback in non-production only)
+const configuredOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const isDevelopment = process.env.NODE_ENV !== 'production';
+const localhostOriginRegex = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+
 app.use(cors({
-  origin: '*',
+  origin: (origin, callback) => {
+    // Allow non-browser / same-origin requests with no Origin header
+    if (!origin) return callback(null, true);
+    const cleanOrigin = origin.replace(/\/+$/, '');
+    if (configuredOrigins.includes(cleanOrigin)) return callback(null, true);
+    if (isDevelopment && localhostOriginRegex.test(cleanOrigin)) return callback(null, true);
+    const err = new Error('Not allowed by CORS policy.');
+    err.status = 403;
+    return callback(err);
+  },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-razorpay-signature']
 }));

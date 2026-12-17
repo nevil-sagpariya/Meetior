@@ -169,6 +169,7 @@ async function main() {
         const rest=scripts.slice(start); const end=rest.indexOf('\n    }')+6;
         return rest.slice(0,end);
       }
+      vm.runInContext(extract('escapeHtml'),ctx);
       if(fn==='loadAdminOverview')vm.runInContext(extract('renderAdminMonthlyChart'),ctx);
       vm.runInContext(extract(fn),ctx);
       await vm.runInContext(fn+'()',ctx);

@@ -1,6 +1,16 @@
 // ============================================================================
-    // APPLICATION STATE
+    // APPLICATION STATE & SECURITY HELPERS
     // ============================================================================
+    function escapeHtml(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     let currentUser = null;
     let currentDetailIndex = 3;
     let nearMeActive = false;
@@ -364,15 +374,15 @@
                 <div style="flex:1; min-width:280px;">
                   <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">
                     ${statusBadge}
-                    <span style="font-size:0.85rem; color:#777; font-family:var(--font-hand);">Category: ${ev.category?.name || ev.category || 'General'}</span>
+                    <span style="font-size:0.85rem; color:#777; font-family:var(--font-hand);">Category: ${escapeHtml(ev.category?.name || ev.category || 'General')}</span>
                   </div>
-                  <h3 style="font-size: 1.35rem; margin: 0 0 6px 0; color:#222; cursor:pointer;" onclick="openEventDetailsById(${ev.event_id})">
-                    ${ev.title}
+                  <h3 style="font-size: 1.35rem; margin: 0 0 6px 0; color:#222; cursor:pointer;" onclick="openEventDetailsById(${Number(ev.event_id)})">
+                    ${escapeHtml(ev.title)}
                   </h3>
                   <div style="font-size:0.92rem; color:#555; display:flex; flex-wrap:wrap; gap:14px; margin-bottom:8px;">
-                    <span>📅 ${startDate ? startDate.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : 'TBD'}</span>
-                    <span>📍 ${ev.location?.venue_name || ev.venue || 'Venue'}, ${ev.location?.city || ev.city || 'City'}</span>
-                    <span>🎟️ ${priceStr}</span>
+                    <span>📅 ${startDate ? escapeHtml(startDate.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })) : 'TBD'}</span>
+                    <span>📍 ${escapeHtml(ev.location?.venue_name || ev.venue || 'Venue')}, ${escapeHtml(ev.location?.city || ev.city || 'City')}</span>
+                    <span>🎟️ ${escapeHtml(priceStr)}</span>
                     <span>👥 <strong>${confirmedCount}</strong> / ${capacityTotal} Attendees</span>
                   </div>
                 </div>
@@ -403,7 +413,7 @@
         }).join('');
       } catch (err) {
         loadingEl.style.display = 'none';
-        listEl.innerHTML = `<div style="color:#b71540; padding:20px; text-align:center;">Failed to load events: ${err.message}</div>`;
+        listEl.innerHTML = `<div style="color:#b71540; padding:20px; text-align:center;">Failed to load events: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -1015,9 +1025,9 @@
         if (matchedLandmark.state) setCeState(matchedLandmark.state);
         else if (matchedLandmark.city) handleCeCityInput(matchedLandmark.city);
 
-        ceMarker.bindPopup(`<b>📍 ${matchedLandmark.name}</b><br><small>${matchedLandmark.city}</small>`).openPopup();
+        ceMarker.bindPopup(`<b>📍 ${escapeHtml(matchedLandmark.name)}</b><br><small>${escapeHtml(matchedLandmark.city)}</small>`).openPopup();
         if (ceHint) {
-          ceHint.innerHTML = `📍 <strong>Pinned at:</strong> ${matchedLandmark.name} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+          ceHint.innerHTML = `📍 <strong>Pinned at:</strong> ${escapeHtml(matchedLandmark.name)} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
         }
         showToast(`📍 Selected landmark: ${matchedLandmark.name}`);
       } else {
@@ -1056,7 +1066,7 @@
               }
 
               if (ceHint) {
-                ceHint.innerHTML = `📍 <strong>Pinned at:</strong> ${road || city} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+                ceHint.innerHTML = `📍 <strong>Pinned at:</strong> ${escapeHtml(road || city)} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
               }
               ceMarker.bindPopup(`<b>📍 ${road || city}</b><br><small>${district}</small>`).openPopup();
             }
@@ -1318,37 +1328,6 @@
 
     function validateDistrictLive() {
       return true;
-    }
-
-    function fillValidRegistration() {
-      document.getElementById('regName').value = 'Aarav Patel';
-      document.getElementById('regEmail').value = `organizer_${Date.now()}@meetior.in`;
-      document.getElementById('regPass').value = 'Meetior2026';
-      const confirmEl = document.getElementById('regConfirm');
-      confirmEl.type = 'password';
-      confirmEl.value = 'Meetior2026';
-      document.getElementById('eyeIconRegConfirm').innerHTML = EYE_OPEN_SVG;
-
-      const phoneEl = document.getElementById('regPhone');
-      if (phoneEl) phoneEl.value = '9876543210';
-      const pinEl = document.getElementById('regPincode');
-      if (pinEl) pinEl.value = '380001';
-      const stateEl = document.getElementById('regState');
-      if (stateEl) stateEl.value = 'Gujarat';
-      const distEl = document.getElementById('regDistrict');
-      if (distEl) distEl.value = 'Ahmedabad';
-      const cityEl = document.getElementById('regCityInput') || document.getElementById('regCity');
-      if (cityEl) cityEl.value = 'Ahmedabad';
-
-      validateNameLive();
-      validateEmailLive();
-      validatePhoneLive();
-      validatePasswordLive();
-      validateConfirmLive();
-      selectRegRole('Organizer');
-      validateCityLive();
-
-      showToast('All fields validated! Click "Create Account →" or edit any field.');
     }
 
     function showMockupErrorState() {
@@ -1726,11 +1705,17 @@
     }
 
     function switchToOrganizerCreate() {
-      if (!currentUser || currentUser.role !== 'Organizer') {
-        quickLogin('Aarav Patel', 'Organizer');
-      } else {
-        navigateTo('create');
+      if (!currentUser) {
+        showToast('⚠️ Please log in with an Organizer account to create an event.');
+        navigateTo('login');
+        return;
       }
+      if (currentUser.role !== 'Organizer') {
+        showToast('⚠️ Organizer account required to create and host events.');
+        navigateTo('login');
+        return;
+      }
+      navigateTo('create');
     }
 
     function updateNavbarUserUI() {
@@ -2006,14 +1991,15 @@
       const popular = ['all', 'Ahmedabad', 'Gandhinagar', 'Surat', 'Mumbai', 'Pune', 'Bengaluru', 'Delhi', 'Hyderabad'];
 
       popContainer.innerHTML = popular.map(c => {
-        const label = (c === 'all') ? 'All India 🇮🇳' : c;
+        const label = (c === 'all') ? 'All India 🇮🇳' : escapeHtml(c);
         const isActive = (activeBrowsingCity === c) ? 'active' : '';
-        return `<button type="button" class="city-chip-pill ${isActive}" onclick="selectBrowsingCity('${c}')">${label}</button>`;
+        return `<button type="button" class="city-chip-pill ${isActive}" onclick="selectBrowsingCity('${escapeHtml(c)}')">${label}</button>`;
       }).join('');
 
       allContainer.innerHTML = cities.map(c => {
         const isActive = (activeBrowsingCity && activeBrowsingCity.toLowerCase() === c.toLowerCase()) ? 'active' : '';
-        return `<div class="city-grid-item ${isActive}" onclick="selectBrowsingCity('${c}')">${c}</div>`;
+        const safeJsCity = escapeHtml(JSON.stringify(c));
+        return `<div class="city-grid-item ${isActive}" onclick="selectBrowsingCity(${safeJsCity})">${escapeHtml(c)}</div>`;
       }).join('');
     }
 
@@ -2028,19 +2014,21 @@
       let customOptionHtml = '';
       if (raw.length >= 2) {
         const titleCased = raw.charAt(0).toUpperCase() + raw.slice(1);
+        const safeJsCustom = escapeHtml(JSON.stringify(titleCased));
         customOptionHtml = `
-          <button type="button" class="city-chip-pill active select-custom-city-btn" onclick="selectBrowsingCity('${titleCased.replace(/'/g, "\\'")}')" style="grid-column: 1 / -1; margin-bottom: 8px; text-align: left; padding: 10px 16px; border-radius: 999px; cursor: pointer;">
-            📍 Select "${titleCased}" as your city →
+          <button type="button" class="city-chip-pill active select-custom-city-btn" onclick="selectBrowsingCity(${safeJsCustom})" style="grid-column: 1 / -1; margin-bottom: 8px; text-align: left; padding: 10px 16px; border-radius: 999px; cursor: pointer;">
+            📍 Select "${escapeHtml(titleCased)}" as your city →
           </button>
         `;
       }
 
       const itemsHtml = filtered.map(c => {
         const isActive = (activeBrowsingCity && activeBrowsingCity.toLowerCase() === c.toLowerCase()) ? 'active' : '';
-        return `<div class="city-grid-item ${isActive}" onclick="selectBrowsingCity('${c}')">${c}</div>`;
+        const safeJsCity = escapeHtml(JSON.stringify(c));
+        return `<div class="city-grid-item ${isActive}" onclick="selectBrowsingCity(${safeJsCity})">${escapeHtml(c)}</div>`;
       }).join('');
 
-      allContainer.innerHTML = customOptionHtml + (itemsHtml || (raw ? '<div class="city-modal-helper" style="grid-column: 1 / -1; padding: 10px; font-size: 0.95rem;">Click the button above to browse in ' + raw + '!</div>' : ''));
+      allContainer.innerHTML = customOptionHtml + (itemsHtml || (raw ? '<div class="city-modal-helper" style="grid-column: 1 / -1; padding: 10px; font-size: 0.95rem;">Click the button above to browse in ' + escapeHtml(raw) + '!</div>' : ''));
     }
 
     // ============================================================================
@@ -2100,27 +2088,27 @@
       spotlightEl.innerHTML = `
         <div class="sketch-box spotlight-event-card" onclick="openEventDetailsByIndex(0)" style="cursor:pointer; padding: 18px 22px; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; background: #fffdf5; border: 2.5px solid #222; border-radius: 20px; box-shadow: 4px 4px 0 #222;">
           <div style="flex: 1.1; min-width: 280px; position: relative; height: 210px; border-radius: 16px; overflow: hidden; border: 2px solid #333;">
-            <img src="${API_BASE}${featImg}" alt="${feat.title}" style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;" onerror="this.onerror=null; this.src='${API_BASE}${getEventFallbackImageUrl(feat)}';"/>
-            <span class="price-pill ${featBadgeClass}" style="position: absolute; bottom: 10px; right: 10px;">${featBadgeIcon} ${featPriceLabel}</span>
+            <img src="${escapeHtml(API_BASE + featImg)}" alt="${escapeHtml(feat.title)}" style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;" onerror="this.onerror=null; this.src='${escapeHtml(API_BASE + getEventFallbackImageUrl(feat))}';"/>
+            <span class="price-pill ${featBadgeClass}" style="position: absolute; bottom: 10px; right: 10px;">${featBadgeIcon} ${escapeHtml(featPriceLabel)}</span>
             <span style="position: absolute; top: 10px; left: 10px; background: #ff4757; color: #fff; font-family: 'Fredoka', cursive; font-size: 0.82rem; padding: 4px 10px; border-radius: 999px; border: 1.5px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.3); font-weight: 700;">
               ⭐ SPOTLIGHT EVENT OF THE WEEK
             </span>
           </div>
           <div style="flex: 1.2; min-width: 280px;">
             <div class="spotlight-category-pill">
-              ${feat.category?.name || feat.category || 'Featured'}
+              ${escapeHtml(feat.category?.name || feat.category || 'Featured')}
             </div>
             <h3 style="font-family: 'Fredoka', cursive; font-size: 1.55rem; color: #22252a; margin: 0 0 8px; line-height: 1.25;">
-              ${feat.title}
+              ${escapeHtml(feat.title)}
             </h3>
             <div style="font-family: 'Patrick Hand', cursive; font-size: 1.1rem; color: #444; margin-bottom: 4px;">
-              📅 ${featDate}
+              📅 ${escapeHtml(featDate)}
             </div>
             <div style="font-family: 'Patrick Hand', cursive; font-size: 1.05rem; color: #555; margin-bottom: 12px;">
-              📍 ${featLoc}
+              📍 ${escapeHtml(featLoc)}
             </div>
             <p style="font-family: 'Patrick Hand', cursive; font-size: 1.02rem; color: #666; margin: 0 0 16px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-              ${feat.description || 'Join this exciting community gathering in your city!'}
+              ${escapeHtml(feat.description || 'Join this exciting community gathering in your city!')}
             </p>
             <button class="btn-crayon-yellow" style="padding: 9px 24px; font-size: 1.08rem; border-radius: 999px;" onclick="event.stopPropagation(); openEventDetailsByIndex(0);">
               View Details & Book Pass →
@@ -2140,7 +2128,7 @@
         const globalIdx = idx + 1; // points to activeEventsList index
         const imgPath = ev.image_url || ev.original_image_url || getEventFallbackImageUrl(ev);
         const art = imgPath
-          ? `<img src="${API_BASE}${imgPath}" alt="${ev.title}" style="width:100%; height:100%; object-fit:cover; object-position:center; display:block;" onerror="this.onerror=null; this.src='${API_BASE}${getEventFallbackImageUrl(ev)}';"/>`
+          ? `<img src="${escapeHtml(API_BASE + imgPath)}" alt="${escapeHtml(ev.title)}" style="width:100%; height:100%; object-fit:cover; object-position:center; display:block;" onerror="this.onerror=null; this.src='${escapeHtml(API_BASE + getEventFallbackImageUrl(ev))}';"/>`
           : getEventIllustration(ev);
         const loc = ev.location ? (ev.location.venue_name || ev.location.city) : (ev.city || 'Event Venue');
         const dateStr = ev.start_datetime
@@ -2157,11 +2145,11 @@
           <article class="sketch-box event-card" onclick="openEventDetailsByIndex(${globalIdx})" style="cursor:pointer;">
             <div class="card-illustration">
               ${art}
-              <span class="price-pill ${badgeClass}">${badgeIcon} ${priceLabel}</span>
+              <span class="price-pill ${badgeClass}">${badgeIcon} ${escapeHtml(priceLabel)}</span>
             </div>
-            <h4>${ev.title}</h4>
-            <div class="card-meta">📅 ${dateStr}</div>
-            <div class="card-meta">📍 ${loc}</div>
+            <h4>${escapeHtml(ev.title)}</h4>
+            <div class="card-meta">📅 ${escapeHtml(dateStr)}</div>
+            <div class="card-meta">📍 ${escapeHtml(loc)}</div>
             <div class="card-btn-wrap">
               <button class="btn-crayon-yellow btn-card-view" onclick="event.stopPropagation(); openEventDetailsByIndex(${globalIdx})">
                 View Details →
@@ -2192,7 +2180,7 @@
             const cName = e.category?.name || e.category || 'General';
             counts[cName] = (counts[cName] || 0) + 1;
           });
-          catSummaryEl.innerHTML = Object.entries(counts).map(([name, count]) => `<strong>${name}</strong> (${count})`).join(' · ');
+          catSummaryEl.innerHTML = Object.entries(counts).map(([name, count]) => `<strong>${escapeHtml(name)}</strong> (${count})`).join(' · ');
         }
       }
 
@@ -2209,7 +2197,7 @@
           <div class="sketch-box" style="grid-column: 1 / -1; padding: 36px 20px; text-align: center; background: #fffdf5; border: 2.5px dashed #B71540; border-radius: 18px; margin: 12px 0;">
             <div style="font-size: 2.5rem; margin-bottom: 8px;">🗓️✨</div>
             <h3 style="font-family: 'Fredoka', cursive; font-size: 1.5rem; color: #22252A; margin-bottom: 8px;">
-              No public gatherings scheduled in ${cityName}${dateMsg}!
+              No public gatherings scheduled in ${escapeHtml(cityName)}${escapeHtml(dateMsg)}!
             </h3>
             <p style="font-family: 'Patrick Hand', cursive; font-size: 1.2rem; color: #666; max-width: 540px; margin: 0 auto 18px;">
               Be the spark in your local community! You can request a gathering on the Demand Engine or switch the date filter to view events on all dates.
@@ -2243,7 +2231,7 @@
         const badgeIcon = isFree ? '🎁' : '🎟️';
         const imgPath = ev.image_url || ev.original_image_url || getEventFallbackImageUrl(ev);
         const art = imgPath
-          ? `<img src="${API_BASE}${imgPath}" alt="${ev.title}" style="width:100%; height:100%; object-fit:cover; object-position:center; display:block;" onerror="this.onerror=null; this.src='${API_BASE}${getEventFallbackImageUrl(ev)}';"/>`
+          ? `<img src="${escapeHtml(API_BASE + imgPath)}" alt="${escapeHtml(ev.title)}" style="width:100%; height:100%; object-fit:cover; object-position:center; display:block;" onerror="this.onerror=null; this.src='${escapeHtml(API_BASE + getEventFallbackImageUrl(ev))}';"/>`
           : getEventIllustration(ev);
         const loc = ev.location ? (ev.location.venue_name || ev.location.city) : (ev.city || 'Event Venue');
         const dateStr = ev.start_datetime
@@ -2254,11 +2242,11 @@
           <article class="sketch-box event-card" onclick="openEventDetailsByIndex(${globalIdx})" style="cursor:pointer;">
             <div class="card-illustration">
               ${art}
-              <span class="price-pill ${badgeClass}">${badgeIcon} ${priceLabel}</span>
+              <span class="price-pill ${badgeClass}">${badgeIcon} ${escapeHtml(priceLabel)}</span>
             </div>
-            <h4>${ev.title}</h4>
-            <div class="card-meta">📅 ${dateStr}</div>
-            <div class="card-meta">📍 ${loc}</div>
+            <h4>${escapeHtml(ev.title)}</h4>
+            <div class="card-meta">📅 ${escapeHtml(dateStr)}</div>
+            <div class="card-meta">📍 ${escapeHtml(loc)}</div>
             <div class="card-btn-wrap">
               <button class="btn-crayon-yellow btn-card-view" onclick="event.stopPropagation(); openEventDetailsByIndex(${globalIdx})">
                 View Details →
@@ -2274,7 +2262,7 @@
           <div class="sketch-box end-of-events-box" style="grid-column: 1 / -1; padding: 22px 20px; text-align: center; margin-top: 14px; background: #fffcf0; border: 2px dashed #e67e22; border-radius: 16px;">
             <div style="font-size: 1.8rem; margin-bottom: 6px;">🎉🎈</div>
             <h3 style="font-family: 'Fredoka', cursive; font-size: 1.35rem; color: #22252a; margin-bottom: 4px;">
-              You've caught up with all events in ${cityName}!
+              You've caught up with all events in ${escapeHtml(cityName)}!
             </h3>
             <p style="font-family: 'Patrick Hand', cursive; font-size: 1.15rem; color: #555; margin-bottom: 14px; max-width: 520px; margin-left: auto; margin-right: auto;">
               Looking for a Book Fair, Heritage Photowalk, or Music Jam that isn't listed yet? Rally fellow locals or create it yourself!
@@ -2458,7 +2446,7 @@
         if (ch === ' ') return ' ';
         const c = palette[colorIndex % palette.length];
         colorIndex++;
-        return `<span style="color:${c}; text-shadow: 1px 1px 0 #2b2b2b;">${ch}</span>`;
+        return `<span style="color:${c}; text-shadow: 1px 1px 0 #2b2b2b;">${escapeHtml(ch)}</span>`;
       }).join('');
     }
 
@@ -2579,7 +2567,7 @@
       const artBox = document.getElementById('detailArtworkBox');
       const detailImgPath = ev.image_url || ev.original_image_url || getEventFallbackImageUrl(ev);
       if (detailImgPath) {
-        artBox.innerHTML = `<img src="${API_BASE}${detailImgPath}" alt="${ev.title}" style="width:100%; height:240px; object-fit:cover; border-radius:14px;" onerror="this.onerror=null; this.src='${API_BASE}${getEventFallbackImageUrl(ev)}';"/>`;
+        artBox.innerHTML = `<img src="${escapeHtml(API_BASE + detailImgPath)}" alt="${escapeHtml(ev.title)}" style="width:100%; height:240px; object-fit:cover; border-radius:14px;" onerror="this.onerror=null; this.src='${escapeHtml(API_BASE + getEventFallbackImageUrl(ev))}';"/>`;
       } else {
         artBox.innerHTML = getEventIllustration(ev);
       }
@@ -2639,7 +2627,7 @@
         if (currentCity && currentCity !== 'all' && evCity && !evCity.includes(currentCity) && !currentCity.includes(evCity)) {
           const displayEvCity = ev.location?.city || ev.city || 'another city';
           contextEl.style.display = 'block';
-          contextEl.innerHTML = `📍 <strong>Notice:</strong> This gathering takes place in <strong>${displayEvCity}</strong>. You are currently browsing <strong>${activeBrowsingCity}</strong>. <a href="javascript:void(0)" onclick="navigateTo('browse')" style="color:#b71540; font-weight:700; text-decoration:underline;">Browse All ${activeBrowsingCity} Events →</a>`;
+          contextEl.innerHTML = `📍 <strong>Notice:</strong> This gathering takes place in <strong>${escapeHtml(displayEvCity)}</strong>. You are currently browsing <strong>${escapeHtml(activeBrowsingCity)}</strong>. <a href="javascript:void(0)" onclick="navigateTo('browse')" style="color:#b71540; font-weight:700; text-decoration:underline;">Browse All ${escapeHtml(activeBrowsingCity)} Events →</a>`;
         } else {
           contextEl.style.display = 'none';
         }
@@ -2752,11 +2740,11 @@
                 revBox.innerHTML = res.reviews.map(r => `
                   <div style="border-bottom:1px dashed #ddd; padding:8px 0;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <strong style="color:#f5a623;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)} (${r.rating}/5)</strong>
-                      <span style="font-size:0.8rem; color:#888;">${new Date(r.created_at).toLocaleDateString('en-IN')}</span>
+                      <strong style="color:#f5a623;">${'★'.repeat(Math.max(0, Math.min(5, Number(r.rating) || 0)))}${'☆'.repeat(Math.max(0, 5 - (Number(r.rating) || 0)))} (${Number(r.rating) || 0}/5)</strong>
+                      <span style="font-size:0.8rem; color:#888;">${escapeHtml(new Date(r.created_at).toLocaleDateString('en-IN'))}</span>
                     </div>
-                    <div style="margin-top:2px; color:#333;">${r.comment || ''}</div>
-                    <div style="font-size:0.8rem; color:#666; margin-top:2px;">— ${r.reviewer?.name || 'Verified Attendee'}</div>
+                    <div style="margin-top:2px; color:#333;">${escapeHtml(r.comment || '')}</div>
+                    <div style="font-size:0.8rem; color:#666; margin-top:2px;">— ${escapeHtml(r.reviewer?.name || 'Verified Attendee')}</div>
                   </div>
                 `).join('');
               } else {
@@ -2968,24 +2956,24 @@
         let artContent = '';
         const cardImgPath = ev.image_url || ev.original_image_url || getEventFallbackImageUrl(ev);
         if (cardImgPath) {
-          artContent = `<img src="${API_BASE}${cardImgPath}" alt="${ev.title}" style="width:100%; height:130px; object-fit:cover; border-radius:10px 10px 0 0; display:block;" onerror="this.onerror=null; this.src='${API_BASE}${getEventFallbackImageUrl(ev)}';"/>`;
+          artContent = `<img src="${escapeHtml(API_BASE + cardImgPath)}" alt="${escapeHtml(ev.title)}" style="width:100%; height:130px; object-fit:cover; border-radius:10px 10px 0 0; display:block;" onerror="this.onerror=null; this.src='${escapeHtml(API_BASE + getEventFallbackImageUrl(ev))}';"/>`;
         } else {
           artContent = `<div style="height:130px; display:flex; align-items:center; justify-content:center; background:#fbf9f1; border-radius:10px 10px 0 0; overflow:hidden;">${getEventIllustration(ev)}</div>`;
         }
 
-        const evId = ev.event_id || ev.id;
+        const evId = Number(ev.event_id || ev.id);
         return `
           <article class="sketch-card event-card" style="cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; background:#fff; border-radius:12px; border:2px solid #22252a; box-shadow:3px 3px 0 #22252a; overflow:hidden;" onclick="openEventDetailsById(${evId})">
             <div>
               ${artContent}
               <div style="padding:10px 12px 6px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                  <span class="category-tag" style="font-size:0.75rem; padding:2px 6px;">${ev.category?.name || ev.category || 'Gathering'}</span>
-                  <span class="price-tag" style="font-size:0.8rem; font-weight:700; color:${isFree ? '#2e7d32' : '#b71540'};">${priceText}</span>
+                  <span class="category-tag" style="font-size:0.75rem; padding:2px 6px;">${escapeHtml(ev.category?.name || ev.category || 'Gathering')}</span>
+                  <span class="price-tag" style="font-size:0.8rem; font-weight:700; color:${isFree ? '#2e7d32' : '#b71540'};">${escapeHtml(priceText)}</span>
                 </div>
-                <h4 style="font-family:'Fredoka', cursive; font-size:1.05rem; margin:4px 0; color:#22252a; line-height:1.2;">${ev.title}</h4>
-                <div style="font-size:0.85rem; color:#666; font-family:'Patrick Hand', cursive;">📅 ${dateStr}</div>
-                <div style="font-size:0.85rem; color:#666; font-family:'Patrick Hand', cursive; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📍 ${loc}</div>
+                <h4 style="font-family:'Fredoka', cursive; font-size:1.05rem; margin:4px 0; color:#22252a; line-height:1.2;">${escapeHtml(ev.title)}</h4>
+                <div style="font-size:0.85rem; color:#666; font-family:'Patrick Hand', cursive;">📅 ${escapeHtml(dateStr)}</div>
+                <div style="font-size:0.85rem; color:#666; font-family:'Patrick Hand', cursive; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📍 ${escapeHtml(loc)}</div>
               </div>
             </div>
             <div style="padding:0 12px 10px;">
@@ -3213,11 +3201,11 @@
       container.innerHTML = txns.slice(0, 4).map(t => `
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed #eee; font-size: 0.82rem;">
           <div>
-            <div style="font-weight: 700; color: #333;">${t.desc}</div>
-            <div style="color: #888; font-size: 0.72rem;">${t.date} • ${t.txnId}</div>
+            <div style="font-weight: 700; color: #333;">${escapeHtml(t.desc)}</div>
+            <div style="color: #888; font-size: 0.72rem;">${escapeHtml(t.date)} • ${escapeHtml(t.txnId)}</div>
           </div>
           <div style="font-weight: 800; font-family: var(--font-hand); font-size: 0.95rem; color: ${t.type === 'credit' ? '#27ae60' : (t.type === 'reset' ? '#3b82f6' : '#c0392b')};">
-            ${t.type === 'credit' ? '+' : (t.type === 'reset' ? '↺ ' : '-')}₹${t.amount}
+            ${t.type === 'credit' ? '+' : (t.type === 'reset' ? '↺ ' : '-')}₹${escapeHtml(t.amount)}
           </div>
         </div>
       `).join('');
@@ -3609,15 +3597,16 @@
               `;
             } else if (isPending) {
               const priceText = ev.price ? `₹${parseFloat(ev.price).toFixed(2)}` : 'Payment Required';
-              statusBadge = `<span class="status-badge" style="background:#fff3cd; color:#856404; border:1.5px solid #ffeeba;">⏳ Payment Pending (${priceText})</span>`;
-              const safeTitle = (ev.title || 'Meetior Event').replace(/'/g, "\\'");
-              const safeDate = dateStr.replace(/'/g, "\\'");
-              const safeVenue = venueStr.replace(/'/g, "\\'");
+              statusBadge = `<span class="status-badge" style="background:#fff3cd; color:#856404; border:1.5px solid #ffeeba;">⏳ Payment Pending (${escapeHtml(priceText)})</span>`;
+              const safeTitleArg = escapeHtml(JSON.stringify(ev.title || 'Meetior Event'));
+              const safeCurrencyArg = escapeHtml(JSON.stringify(ev.currency || 'INR'));
+              const safeDateArg = escapeHtml(JSON.stringify(dateStr));
+              const safeVenueArg = escapeHtml(JSON.stringify(venueStr));
               actionButtons = `
-                <button class="btn-crayon-yellow" style="flex:1; padding:6px 10px; font-size:1rem; cursor:pointer;" onclick="resumePaymentFromBooking(${b.registration_id}, '${safeTitle}', ${ev.price || 0}, '${ev.currency || 'INR'}', '${safeDate}', '${safeVenue}')">
+                <button class="btn-crayon-yellow" style="flex:1; padding:6px 10px; font-size:1rem; cursor:pointer;" onclick="resumePaymentFromBooking(${Number(b.registration_id)}, ${safeTitleArg}, ${Number(ev.price) || 0}, ${safeCurrencyArg}, ${safeDateArg}, ${safeVenueArg})">
                   💳 Complete Payment & Get Pass
                 </button>
-                <button class="btn-sketch-white" style="padding:6px 10px; font-size:0.95rem; color:#b71540; cursor:pointer;" onclick="cancelBooking(${ev.event_id}, ${b.registration_id}, false, 0)">
+                <button class="btn-sketch-white" style="padding:6px 10px; font-size:0.95rem; color:#b71540; cursor:pointer;" onclick="cancelBooking(${Number(ev.event_id)}, ${Number(b.registration_id)}, false, 0)">
                   Cancel
                 </button>
               `;
@@ -3653,10 +3642,10 @@
                 `;
               } else {
                 actionButtons = `
-                  <button class="btn-crayon-yellow" style="flex:1; padding:6px 12px; font-size:1.05rem; cursor:pointer;" onclick="viewPassFromBooking(${b.registration_id})">
+                  <button class="btn-crayon-yellow" style="flex:1; padding:6px 12px; font-size:1.05rem; cursor:pointer;" onclick="viewPassFromBooking(${Number(b.registration_id)})">
                     🎟️ View Pass
                   </button>
-                  <button class="btn-sketch-white" style="padding:6px 10px; font-size:0.95rem; color:#b71540; cursor:pointer;" title="Cancel registration (${isPaidBooking ? '100% refund' : 'Free pass'})" onclick="cancelBooking(${ev.event_id}, ${b.registration_id}, ${isPaidBooking}, ${b.payment?.amount || ev.price || 0}, '${ev.start_datetime || ''}')">
+                  <button class="btn-sketch-white" style="padding:6px 10px; font-size:0.95rem; color:#b71540; cursor:pointer;" title="Cancel registration (${isPaidBooking ? '100% refund' : 'Free pass'})" onclick="cancelBooking(${Number(ev.event_id)}, ${Number(b.registration_id)}, ${isPaidBooking}, ${Number(b.payment?.amount || ev.price || 0)}, ${escapeHtml(JSON.stringify(ev.start_datetime || ''))})">
                     Cancel
                   </button>
                 `;
@@ -3668,15 +3657,15 @@
             const locQuery = encodeURIComponent(ev.location?.city ? `${locName}, ${ev.location.city}` : (ev.city ? `${locName}, ${ev.city}` : locName));
 
             return `
-              <article class="sketch-box event-card" id="booking-card-${b.registration_id}" style="transition: all 0.3s ease;">
+              <article class="sketch-box event-card" id="booking-card-${Number(b.registration_id)}" style="transition: all 0.3s ease;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                   <span class="booking-status-badge-wrap">${statusBadge}</span>
-                  <small style="font-weight:700;">${ticketNum}</small>
+                  <small style="font-weight:700;">${escapeHtml(ticketNum)}</small>
                 </div>
-                <h4>${ev.title || 'Meetior Event'}</h4>
-                <div class="card-meta">📅 ${dateStr}</div>
+                <h4>${escapeHtml(ev.title || 'Meetior Event')}</h4>
+                <div class="card-meta">📅 ${escapeHtml(dateStr)}</div>
                 <div class="card-meta">
-                  📍 ${locName} · <a href="https://www.google.com/maps/search/?api=1&query=${locQuery}" target="_blank" rel="noopener noreferrer" style="color:#2563eb; text-decoration:underline; font-weight:700;">Maps ↗</a>
+                  📍 ${escapeHtml(locName)} · <a href="https://www.google.com/maps/search/?api=1&query=${locQuery}" target="_blank" rel="noopener noreferrer" style="color:#2563eb; text-decoration:underline; font-weight:700;">Maps ↗</a>
                 </div>
                 <div class="booking-actions" style="display:flex; gap:8px; margin-top:14px;">
                   ${actionButtons}
@@ -3794,14 +3783,14 @@
         const res = await API.getMySaved();
         if (res && res.saved_events && res.saved_events.length > 0) {
           container.innerHTML = res.saved_events.map((ev, idx) => `
-            <article class="sketch-box event-card" id="saved-card-${ev.event_id}" style="transition: all 0.25s ease;">
-              <h4>${ev.title}</h4>
-              <div class="card-meta">📍 ${ev.location?.venue_name || (ev.location?.city ? `Venue in ${ev.location.city}` : (ev.city ? `Venue in ${ev.city}` : 'Event Venue'))}</div>
+            <article class="sketch-box event-card" id="saved-card-${Number(ev.event_id)}" style="transition: all 0.25s ease;">
+              <h4>${escapeHtml(ev.title)}</h4>
+              <div class="card-meta">📍 ${escapeHtml(ev.location?.venue_name || (ev.location?.city ? `Venue in ${ev.location.city}` : (ev.city ? `Venue in ${ev.city}` : 'Event Venue')))}</div>
               <div style="display:flex; gap:8px; margin-top:14px;">
-                <button class="btn-crayon-yellow" style="flex:1; padding:6px 12px;" onclick="openEventDetailsById(${ev.event_id})">
+                <button class="btn-crayon-yellow" style="flex:1; padding:6px 12px;" onclick="openEventDetailsById(${Number(ev.event_id)})">
                   View →
                 </button>
-                <button class="btn-sketch-white" style="padding:6px 10px; color:#b71540;" onclick="removeSavedEvent(${ev.event_id}, this)">
+                <button class="btn-sketch-white" style="padding:6px 10px; color:#b71540;" onclick="removeSavedEvent(${Number(ev.event_id)}, this)">
                   Remove
                 </button>
               </div>
@@ -3933,7 +3922,7 @@
       } catch (_) {}
 
       cachedDemandsList = [];
-      const cityLabel = (city && city !== 'all') ? ` in ${city}` : '';
+      const cityLabel = (city && city !== 'all') ? ` in ${escapeHtml(city)}` : '';
       container.innerHTML = `<div class="sketch-box" style="padding:24px; text-align:center; font-family:var(--font-hand); font-size:1.2rem; background:#fffdf5;">🌱 No demands found${cityLabel} yet! Be the first to request an event using the form on the left 👈</div>`;
       const paginationBar = document.getElementById('demandsPaginationBar');
       if (paginationBar) {
@@ -3947,7 +3936,7 @@
       if (!container) return;
 
       if (!cachedDemandsList || cachedDemandsList.length === 0) {
-        const cityLabel = (currentDemandsCityFilter && currentDemandsCityFilter !== 'all') ? ` in ${currentDemandsCityFilter}` : '';
+        const cityLabel = (currentDemandsCityFilter && currentDemandsCityFilter !== 'all') ? ` in ${escapeHtml(currentDemandsCityFilter)}` : '';
         container.innerHTML = `<div class="sketch-box" style="padding:24px; text-align:center; font-family:var(--font-hand); font-size:1.2rem; background:#fffdf5;">🌱 No demands found${cityLabel} yet! Be the first to request an event using the form on the left 👈</div>`;
         renderDemandsPagination(0, 1, 1);
         return;
@@ -3962,29 +3951,32 @@
       const pageDemands = cachedDemandsList.slice(startIndex, startIndex + DEMAND_PAGE_SIZE);
 
       container.innerHTML = pageDemands.map(d => {
-        const hostBtn = `<button class="btn-sketch-white" style="padding:4px 12px; font-size:1rem; border-color:#2e7d32; color:#2e7d32; cursor:pointer;" onclick="hostEventFromDemand('${encodeURIComponent(d.title)}', '${encodeURIComponent(d.city || '')}', '${encodeURIComponent(d.preferred_location || '')}', ${d.category_id || 3})">
+        const encTitle = escapeHtml(encodeURIComponent(d.title || '').replace(/'/g, '%27'));
+        const encCity = escapeHtml(encodeURIComponent(d.city || '').replace(/'/g, '%27'));
+        const encLoc = escapeHtml(encodeURIComponent(d.preferred_location || '').replace(/'/g, '%27'));
+        const hostBtn = `<button class="btn-sketch-white" style="padding:4px 12px; font-size:1rem; border-color:#2e7d32; color:#2e7d32; cursor:pointer;" onclick="hostEventFromDemand('${encTitle}', '${encCity}', '${encLoc}', ${Number(d.category_id) || 3})">
                🚀 Host Event →
              </button>`;
 
         const supportedBadge = d.user_is_supporting
           ? `<span class="status-badge" style="background:#e8f5e9; color:#2e7d32; border-color:#81c784; font-size:0.88rem; padding:4px 10px;">✓ Supported</span>`
-          : `<button class="btn-crayon-yellow" style="padding:4px 14px; font-size:1.05rem;" onclick="supportDemand(${d.demand_id})">
+          : `<button class="btn-crayon-yellow" style="padding:4px 14px; font-size:1.05rem;" onclick="supportDemand(${Number(d.demand_id)})">
                + Support This!
              </button>`;
 
         return `
           <div class="demand-item-box">
             <div class="demand-header-row">
-              <strong style="font-size: 1.25rem;">${d.title}</strong>
-              <span class="status-badge status-confirmed">${d.status}</span>
+              <strong style="font-size: 1.25rem;">${escapeHtml(d.title)}</strong>
+              <span class="status-badge status-confirmed">${escapeHtml(d.status)}</span>
             </div>
-            <p style="font-size: 1.05rem; margin: 4px 0;">${d.description || 'Community requested meetup'}</p>
+            <p style="font-size: 1.05rem; margin: 4px 0;">${escapeHtml(d.description || 'Community requested meetup')}</p>
             <div style="font-size: 0.95rem;">
-              📍 ${d.preferred_location || d.city} · 👤 Requested by ${d.creator?.name || 'Local Member'}
+              📍 ${escapeHtml(d.preferred_location || d.city)} · 👤 Requested by ${escapeHtml(d.creator?.name || 'Local Member')}
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:8px;">
               <span style="font-size: 1.15rem; font-weight:700; color:#b71540;">
-                🔥 ${d.supporter_count || 1} Supporter${(d.supporter_count || 1) === 1 ? '' : 's'}
+                🔥 ${Number(d.supporter_count) || 1} Supporter${(Number(d.supporter_count) || 1) === 1 ? '' : 's'}
               </span>
               <div style="display:flex; gap:8px; align-items:center;">
                 ${hostBtn}
@@ -4045,8 +4037,15 @@
       const decLoc = decodeURIComponent(location || '');
 
       // Ensure user has Organizer permissions to host an event
-      if (!currentUser || currentUser.role !== 'Organizer') {
-        quickLogin('Aarav Patel', 'Organizer');
+      if (!currentUser) {
+        showToast('⚠️ Please log in with an Organizer account to host an event.');
+        navigateTo('login');
+        return;
+      }
+      if (currentUser.role !== 'Organizer') {
+        showToast('⚠️ Organizer account required to host an event from a community demand.');
+        navigateTo('login');
+        return;
       }
 
       navigateTo('create');
@@ -4204,7 +4203,7 @@
         const res = await API.getMyOrganizedEvents();
         if (res && res.events && res.events.length > 0) {
           select.innerHTML = res.events.map(e => `
-            <option value="${e.event_id}">${e.title} (${e.status})</option>
+            <option value="${Number(e.event_id)}">${escapeHtml(e.title)} (${escapeHtml(e.status)})</option>
           `).join('');
           loadScannerAttendance();
           return;
@@ -4227,9 +4226,9 @@
           } else {
             tbody.innerHTML = res.attendance.map(a => `
               <tr>
-                <td><strong>${a.attendee?.name || 'Verified Attendee'}</strong></td>
-                <td><code>${a.ticket_number || 'N/A'}</code></td>
-                <td>${new Date(a.checked_in_at).toLocaleTimeString()}</td>
+                <td><strong>${escapeHtml(a.attendee?.name || 'Verified Attendee')}</strong></td>
+                <td><code>${escapeHtml(a.ticket_number || 'N/A')}</code></td>
+                <td>${escapeHtml(new Date(a.checked_in_at).toLocaleTimeString())}</td>
               </tr>
             `).join('');
           }
@@ -4367,9 +4366,9 @@
         resultBox.classList.add('scan-result-success');
         resultBox.innerHTML = `
           ✅ <strong>Entry Allowed ✓</strong><br>
-          Attendee: <strong>${res.attendee || 'Verified Attendee'}</strong><br>
-          <small>Ticket: <code>${res.ticket_number || token.trim()}</code></small>
-          ${res.event_title ? `<br><small style="color:#0984e3; font-weight:600;">Event: ${res.event_title}</small>` : ''}
+          Attendee: <strong>${escapeHtml(res.attendee || 'Verified Attendee')}</strong><br>
+          <small>Ticket: <code>${escapeHtml(res.ticket_number || token.trim())}</code></small>
+          ${res.event_title ? `<br><small style="color:#0984e3; font-weight:600;">Event: ${escapeHtml(res.event_title)}</small>` : ''}
         `;
         if (res.event_id && eventSelect && eventSelect.value != res.event_id) {
           eventSelect.value = res.event_id;
@@ -4378,10 +4377,10 @@
       } catch (err) {
         if (err.message && err.message.includes('Already checked in')) {
           resultBox.classList.add('scan-result-duplicate');
-          resultBox.innerHTML = `⚠️ <strong>Already Checked In</strong><br>${err.message}`;
+          resultBox.innerHTML = `⚠️ <strong>Already Checked In</strong><br>${escapeHtml(err.message)}`;
         } else {
           resultBox.classList.add('scan-result-error');
-          resultBox.innerHTML = `❌ <strong>Invalid Ticket</strong><br>${err.message}`;
+          resultBox.innerHTML = `❌ <strong>Invalid Ticket</strong><br>${escapeHtml(err.message)}`;
         }
       }
     }
@@ -4550,7 +4549,7 @@
         throw new Error(res.message || 'Failed to load revenue transactions.');
       } catch (err) {
         if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="6" style="padding: 24px; text-align: center; color: #b71540;">Could not load transactions: ${err.message || 'Error'}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="6" style="padding: 24px; text-align: center; color: #b71540;">Could not load transactions: ${escapeHtml(err.message || 'Error')}</td></tr>`;
         }
       }
     }
@@ -4652,18 +4651,18 @@
         return `
           <tr style="border-bottom: 1px solid #ddd; transition: background 0.15s ease;">
             <td style="padding: 7px 12px; white-space: nowrap; color: inherit; font-size: 0.92rem;">
-              ${dateStr}
+              ${escapeHtml(dateStr)}
             </td>
             <td style="padding: 7px 12px; font-weight: 700; max-width: 240px; color: inherit; font-size: 0.95rem;">
-              ${p.event_title || 'Meetior Event'}
+              ${escapeHtml(p.event_title || 'Meetior Event')}
             </td>
             <td style="padding: 7px 12px;">
-              <div style="font-weight: 600; color: inherit; font-size: 0.92rem;">${p.attendee_name || 'Attendee'}</div>
-              <small style="color: #64748b; font-size: 0.82rem;">${p.attendee_email || '-'}</small>
+              <div style="font-weight: 600; color: inherit; font-size: 0.92rem;">${escapeHtml(p.attendee_name || 'Attendee')}</div>
+              <small style="color: #64748b; font-size: 0.82rem;">${escapeHtml(p.attendee_email || '-')}</small>
             </td>
             <td style="padding: 7px 12px; text-align: center;">
               <span class="status-badge status-confirmed" style="font-size:0.82rem; padding: 2px 8px; letter-spacing:0.5px;">
-                ${p.ticket_number || 'N/A'}
+                ${escapeHtml(p.ticket_number || 'N/A')}
               </span>
             </td>
             <td style="padding: 7px 12px; text-align: right;">
@@ -4930,12 +4929,12 @@
           }
 
           container.innerHTML = res.notifications.map(n => `
-            <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="markNotifRead(${n.notification_id})">
+            <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="markNotifRead(${Number(n.notification_id)})">
               <span style="font-size:1.4rem;">${n.notification_type?.includes('reminder') ? '⏰' : (n.notification_type?.includes('refund') ? '💸' : '🔔')}</span>
               <div style="flex:1;">
-                <strong class="notif-title">${n.title}</strong>
-                <p class="notif-message">${n.message}</p>
-                <small class="notif-time">${new Date(n.created_at).toLocaleString()}</small>
+                <strong class="notif-title">${escapeHtml(n.title)}</strong>
+                <p class="notif-message">${escapeHtml(n.message)}</p>
+                <small class="notif-time">${escapeHtml(new Date(n.created_at).toLocaleString())}</small>
               </div>
             </div>
           `).join('');
@@ -4978,7 +4977,7 @@
           const regState = document.getElementById('regState');
           if (regState) {
             regState.innerHTML = '<option value="">Select State</option>' +
-              cachedStates.map(s => `<option value="${s.state_name}">${s.state_name}</option>`).join('');
+              cachedStates.map(s => `<option value="${escapeHtml(s.state_name)}">${escapeHtml(s.state_name)}</option>`).join('');
           }
         }
       } catch (_) {}
@@ -5028,7 +5027,7 @@
             // Show localities if multiple match
             if (box && res.localities && res.localities.length > 1) {
               box.innerHTML = '<strong>Localities:</strong> ' +
-                res.localities.map(loc => `<a style="cursor:pointer; text-decoration:underline; margin-right:8px;" onclick="selectRegLocality('${loc}')">${loc}</a>`).join(' ');
+                res.localities.map(loc => `<a style="cursor:pointer; text-decoration:underline; margin-right:8px;" onclick="selectRegLocality(${escapeHtml(JSON.stringify(loc))})">${escapeHtml(loc)}</a>`).join(' ');
               box.style.display = 'block';
             } else if (box) {
               box.style.display = 'none';
@@ -5191,26 +5190,6 @@
           subBtn.textContent = 'Log In →';
         }
       }
-    }
-
-    async function quickLogin(displayName, role) {
-      const email = (role === 'Organizer') ? 'organizer@meetior.in' : 'attendee@meetior.in';
-      try {
-        const res = await API.login({ email, password: 'Meetior2026' });
-        setAuthToken(res.token);
-        currentUser = res.user;
-        updateBrowsingCityUI(res.user.city || 'Ahmedabad');
-        const phoneTxt = currentUser.phone_number ? ` • 📱 +91 ${currentUser.phone_number}` : '';
-        showToast(`Logged in as ${currentUser.name} (${currentUser.role})${phoneTxt}`);
-      } catch (_) {
-        showToast('Demo account is unavailable. Please log in with a registered account.');
-        navigateTo('login');
-        return false;
-      }
-      updateNavbarUserUI();
-      navigateTo('home'); // ALWAYS redirect to Home page
-      loadNotifications();
-      return true;
     }
 
     // ============================================================================
@@ -5403,15 +5382,6 @@
       adminTempMfaToken = null;
     }
 
-    function fillAdminDemoCredentials() {
-      const emailInput = document.getElementById('adminLoginEmail');
-      const passInput = document.getElementById('adminLoginPassword');
-      if (emailInput) emailInput.value = 'admin@meetior.in';
-      if (passInput) passInput.value = 'Admin@123';
-      const alertBox = document.getElementById('adminLoginAlertBox');
-      if (alertBox) alertBox.classList.add('hidden');
-    }
-
     async function handleAdminLogin(e) {
       e.preventDefault();
       const email = document.getElementById('adminLoginEmail').value.trim();
@@ -5566,7 +5536,7 @@
               </p>
               <div style="background:#fafafa; border:2px dashed #333; padding:12px; border-radius:10px; margin-bottom:12px;">
                 <div style="font-size:0.85rem; color:#666; margin-bottom:4px;">Manual Setup Secret Key:</div>
-                <code style="font-size:1.1rem; font-weight:700; color:#0d47a1; background:#e3f2fd; padding:4px 8px; border-radius:4px; letter-spacing:1px; word-break:break-all;">${setupRes.secret}</code>
+                <code style="font-size:1.1rem; font-weight:700; color:#0d47a1; background:#e3f2fd; padding:4px 8px; border-radius:4px; letter-spacing:1px; word-break:break-all;">${escapeHtml(setupRes.secret)}</code>
               </div>
               <div style="margin-bottom:14px;">
                 <label class="field-label" style="text-align:center; display:block;">Enter 6-digit code to verify:</label>
@@ -5580,7 +5550,7 @@
           `;
         }
       } catch (err) {
-        container.innerHTML = `<div style="color:#b71540; padding:16px; text-align:center;">Error: ${err.message}</div>`;
+        container.innerHTML = `<div style="color:#b71540; padding:16px; text-align:center;">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -5816,8 +5786,8 @@
         return `
           <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 160px;">
             <div style="font-size: 0.75rem; font-weight: 700; color: #1e90ff; margin-bottom: 4px;">${bookings}</div>
-            <div style="width: 100%; max-width: 36px; height: ${heightPct}px; background: linear-gradient(180deg, #1e90ff, #0960bd); border-radius: 6px 6px 0 0; border: 1.5px solid #07478c;" title="${t.month}: ${bookings} bookings (₹${revenue.toFixed(2)})"></div>
-            <div style="font-size: 0.72rem; color: #555; margin-top: 6px; white-space: nowrap;">${t.month}</div>
+            <div style="width: 100%; max-width: 36px; height: ${heightPct}px; background: linear-gradient(180deg, #1e90ff, #0960bd); border-radius: 6px 6px 0 0; border: 1.5px solid #07478c;" title="${escapeHtml(t.month)}: ${bookings} bookings (₹${revenue.toFixed(2)})"></div>
+            <div style="font-size: 0.72rem; color: #555; margin-top: 6px; white-space: nowrap;">${escapeHtml(t.month)}</div>
           </div>
         `;
       }).join('');
@@ -5855,39 +5825,39 @@
               : '<span class="status-badge" style="background:#e8f5e9; color:#2e7d32; border-color:#81c784;">Active</span>';
 
             const loc = [a.city, a.state].filter(Boolean).join(', ') || 'India';
-            const phoneId = `admPhoneAttendee_${a.user_id}`;
+            const phoneId = `admPhoneAttendee_${Number(a.user_id)}`;
             const rawPhone = String(a.phone_number || '').replace(/[^0-9+().\-\s]/g, '');
             const maskedPhone = a.masked_phone || (rawPhone || 'Not provided');
             const phoneMarkup = rawPhone
-              ? `<span id="${phoneId}" data-masked="true" onclick="toggleMaskPhone('${phoneId}', '${rawPhone}')" style="cursor:pointer; display:inline-block; white-space:nowrap; font-family:monospace; color:#f1f5f9; background:#334155; padding:2px 6px; border-radius:4px;" title="Click to reveal phone">${maskedPhone} 👁️</span>`
+              ? `<span id="${phoneId}" data-masked="true" onclick="toggleMaskPhone('${phoneId}', '${escapeHtml(rawPhone)}')" style="cursor:pointer; display:inline-block; white-space:nowrap; font-family:monospace; color:#f1f5f9; background:#334155; padding:2px 6px; border-radius:4px;" title="Click to reveal phone">${escapeHtml(maskedPhone)} 👁️</span>`
               : `<span style="display:inline-block; white-space:nowrap; font-family:monospace; color:#f1f5f9; background:#334155; padding:2px 6px; border-radius:4px;">Not provided</span>`;
 
             let statusActionBtn = isSuspended
-              ? `<button class="btn-crayon-yellow" onclick="handleToggleUserStatus(${a.user_id}, 'active')" style="padding: 3px 8px; font-size: 0.8rem; background: #e8f5e9; border-color: #2e7d32; color: #1b5e20;">Reactivate ✅</button>`
-              : `<button class="btn-sketch-white" onclick="handleToggleUserStatus(${a.user_id}, 'suspended')" style="padding: 3px 8px; font-size: 0.8rem; color: #b71540; border-color: #b71540;">Suspend 🚫</button>`;
+              ? `<button class="btn-crayon-yellow" onclick="handleToggleUserStatus(${Number(a.user_id)}, 'active')" style="padding: 3px 8px; font-size: 0.8rem; background: #e8f5e9; border-color: #2e7d32; color: #1b5e20;">Reactivate ✅</button>`
+              : `<button class="btn-sketch-white" onclick="handleToggleUserStatus(${Number(a.user_id)}, 'suspended')" style="padding: 3px 8px; font-size: 0.8rem; color: #b71540; border-color: #b71540;">Suspend 🚫</button>`;
 
             return `
               <tr style="border-bottom: 1px solid #ddd;">
-                <td style="padding: 10px; font-weight: 700;">#${a.user_id}</td>
-                <td style="padding: 10px;"><strong>${a.name}</strong></td>
-                <td style="padding: 10px; color: #444;">${a.email}</td>
+                <td style="padding: 10px; font-weight: 700;">#${Number(a.user_id)}</td>
+                <td style="padding: 10px;"><strong>${escapeHtml(a.name)}</strong></td>
+                <td style="padding: 10px; color: #444;">${escapeHtml(a.email)}</td>
                 <td style="padding: 10px;">${phoneMarkup}</td>
-                <td style="padding: 10px; color: #555;">${loc}</td>
-                <td style="padding: 10px; text-align: center;">${a.total_confirmed_bookings ?? 0}</td>
-                <td style="padding: 10px; text-align: center;">${a.total_verified_attended ?? 0}</td>
-                <td style="padding: 10px; text-align: center;">${a.total_reviews_submitted ?? 0}</td>
+                <td style="padding: 10px; color: #555;">${escapeHtml(loc)}</td>
+                <td style="padding: 10px; text-align: center;">${Number(a.total_confirmed_bookings ?? 0)}</td>
+                <td style="padding: 10px; text-align: center;">${Number(a.total_verified_attended ?? 0)}</td>
+                <td style="padding: 10px; text-align: center;">${Number(a.total_reviews_submitted ?? 0)}</td>
                 <td style="padding: 10px; text-align: center;">${statusBadge}</td>
                 <td style="padding: 10px; text-align: center; white-space: nowrap;">
-                  <button class="btn-crayon-yellow" onclick="openAttendeeDetails(${a.user_id})" style="padding: 3px 8px; font-size: 0.8rem; margin-right:4px;">🔍 Inspect</button>
+                  <button class="btn-crayon-yellow" onclick="openAttendeeDetails(${Number(a.user_id)})" style="padding: 3px 8px; font-size: 0.8rem; margin-right:4px;">🔍 Inspect</button>
                   ${statusActionBtn}
-                  <button class="btn-sketch-white" onclick="handleAdminDeleteUser(${a.user_id})" style="padding: 3px 8px; font-size: 0.8rem; color: #dc2626; border-color: #dc2626; margin-left: 4px;" title="Permanently delete user">🗑️</button>
+                  <button class="btn-sketch-white" onclick="handleAdminDeleteUser(${Number(a.user_id)})" style="padding: 3px 8px; font-size: 0.8rem; color: #dc2626; border-color: #dc2626; margin-left: 4px;" title="Permanently delete user">🗑️</button>
                 </td>
               </tr>
             `;
           }).join('');
         }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="10" style="padding: 24px; text-align: center; color: #b71540;">Error: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="padding: 24px; text-align: center; color: #b71540;">Error: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -5920,9 +5890,9 @@
             <!-- Header Card -->
             <div class="admin-modal-user-card" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; padding:12px 14px; border-radius:10px;">
               <div>
-                <h2 style="margin:0; font-size:1.4rem;">${a.name} <span class="admin-modal-id-tag">(#${a.user_id})</span></h2>
-                <div class="admin-modal-role" style="font-size:0.92rem; margin-top:2px;">${a.email} • <strong>${a.phone_number || 'No phone'}</strong></div>
-                <div class="admin-modal-meta" style="font-size:0.88rem; margin-top:2px;">Location: ${loc} • Member since: ${regDate}</div>
+                <h2 style="margin:0; font-size:1.4rem;">${escapeHtml(a.name)} <span class="admin-modal-id-tag">(#${Number(a.user_id)})</span></h2>
+                <div class="admin-modal-role" style="font-size:0.92rem; margin-top:2px;">${escapeHtml(a.email)} • <strong>${escapeHtml(a.phone_number || 'No phone')}</strong></div>
+                <div class="admin-modal-meta" style="font-size:0.88rem; margin-top:2px;">Location: ${escapeHtml(loc)} • Member since: ${escapeHtml(regDate)}</div>
               </div>
               <div>${statusBadge}</div>
             </div>
@@ -5943,9 +5913,9 @@
                   <tbody>
                     ${(bookings.length > 0) ? bookings.map(b => `
                       <tr>
-                        <td style="padding:6px 8px;"><strong>${b.event?.title || 'Event #' + b.event_id}</strong></td>
-                        <td style="padding:6px 8px;">${b.registered_at ? new Date(b.registered_at).toLocaleDateString('en-IN') : 'Not available'}</td>
-                        <td style="padding:6px 8px; text-align:center;">${b.registration_status || b.status || 'Unknown'}</td>
+                        <td style="padding:6px 8px;"><strong>${escapeHtml(b.event?.title || 'Event #' + b.event_id)}</strong></td>
+                        <td style="padding:6px 8px;">${b.registered_at ? escapeHtml(new Date(b.registered_at).toLocaleDateString('en-IN')) : 'Not available'}</td>
+                        <td style="padding:6px 8px; text-align:center;">${escapeHtml(b.registration_status || b.status || 'Unknown')}</td>
                         <td style="padding:6px 8px; text-align:right;">₹${(Number(b.payment?.amount ?? b.total_amount ?? b.event?.price) || 0).toFixed(2)}</td>
                       </tr>
                     `).join('') : '<tr><td colspan="4" style="padding:10px; text-align:center;" class="admin-modal-empty-note">No bookings recorded.</td></tr>'}
@@ -5960,7 +5930,7 @@
               <div class="admin-modal-scroll-box" style="max-height:120px; overflow-y:auto; border-radius:8px; padding:6px 8px; font-size:0.88rem;">
                 ${(checkIns.length > 0) ? checkIns.map(c => `
                   <div class="admin-modal-log-item" style="padding:6px 0;">
-                    <strong class="admin-modal-log-title">${c.event?.title || 'Event #' + c.event_id}</strong> — Check-in verified at ${c.checked_in_at ? new Date(c.checked_in_at).toLocaleString('en-IN') : 'time unavailable'}${c.scanner?.name ? ` by ${c.scanner.name}` : ''}
+                    <strong class="admin-modal-log-title">${escapeHtml(c.event?.title || 'Event #' + c.event_id)}</strong> — Check-in verified at ${c.checked_in_at ? escapeHtml(new Date(c.checked_in_at).toLocaleString('en-IN')) : 'time unavailable'}${c.scanner?.name ? ` by ${escapeHtml(c.scanner.name)}` : ''}
                   </div>
                 `).join('') : '<div style="text-align:center; padding:8px;" class="admin-modal-empty-note">No verified check-ins recorded yet.</div>'}
               </div>
@@ -5972,8 +5942,8 @@
               <div class="admin-modal-scroll-box" style="max-height:120px; overflow-y:auto; border-radius:8px; padding:6px 8px; font-size:0.88rem;">
                 ${(reviews.length > 0) ? reviews.map(r => `
                   <div class="admin-modal-log-item" style="padding:6px 0;">
-                    <span class="admin-modal-rating">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span> — <em>"${r.comment || 'No comment'}"</em>
-                    <span class="admin-modal-meta" style="font-size:0.78rem; margin-left:6px;">(${new Date(r.created_at).toLocaleDateString('en-IN')})</span>
+                    <span class="admin-modal-rating">${'★'.repeat(Math.max(0, Math.min(5, Number(r.rating) || 0)))}${'☆'.repeat(Math.max(0, 5 - (Number(r.rating) || 0)))}</span> — <em>"${escapeHtml(r.comment || 'No comment')}"</em>
+                    <span class="admin-modal-meta" style="font-size:0.78rem; margin-left:6px;">(${escapeHtml(new Date(r.created_at).toLocaleDateString('en-IN'))})</span>
                   </div>
                 `).join('') : '<div style="text-align:center; padding:8px;" class="admin-modal-empty-note">No reviews submitted.</div>'}
               </div>
@@ -6049,27 +6019,27 @@
 
             return `
               <tr style="border-bottom: 1px solid #ddd;">
-                <td style="padding: 10px; font-weight: 700;">#${o.user_id}</td>
-                <td style="padding: 10px;"><strong>${o.name}</strong></td>
-                <td style="padding: 10px; color: #444;">${o.business_name || '-'}</td>
-                <td style="padding: 10px; color: #555;">${o.email}</td>
-                <td style="padding: 10px; text-align: center;">${o.total_events_created} <span style="font-size:0.78rem; color:#666;">(${o.published_events} pub)</span></td>
-                <td style="padding: 10px; text-align: center;">${o.total_confirmed_bookings}</td>
-                <td style="padding: 10px; text-align: center;">${o.total_verified_attendance}</td>
-                <td style="padding: 10px; text-align: center; font-weight:700; color:#f59f00;">${o.average_rating} ⭐</td>
+                <td style="padding: 10px; font-weight: 700;">#${Number(o.user_id)}</td>
+                <td style="padding: 10px;"><strong>${escapeHtml(o.name)}</strong></td>
+                <td style="padding: 10px; color: #444;">${escapeHtml(o.business_name || '-')}</td>
+                <td style="padding: 10px; color: #555;">${escapeHtml(o.email)}</td>
+                <td style="padding: 10px; text-align: center;">${Number(o.total_events_created) || 0} <span style="font-size:0.78rem; color:#666;">(${Number(o.published_events) || 0} pub)</span></td>
+                <td style="padding: 10px; text-align: center;">${Number(o.total_confirmed_bookings) || 0}</td>
+                <td style="padding: 10px; text-align: center;">${Number(o.total_verified_attendance) || 0}</td>
+                <td style="padding: 10px; text-align: center; font-weight:700; color:#f59f00;">${escapeHtml(o.average_rating)} ⭐</td>
                 <td style="padding: 10px; text-align: right;">₹${parseFloat(o.gross_revenue || 0).toFixed(2)}</td>
                 <td style="padding: 10px; text-align: right; font-weight:700; color:#2e7d32;">₹${parseFloat(o.net_estimated_earnings || 0).toFixed(2)}</td>
                 <td style="padding: 10px; text-align: center;">${statusBadge}</td>
                 <td style="padding: 10px; text-align: center; white-space: nowrap;">
-                  <button class="btn-crayon-yellow" onclick="openOrganizerDetails(${o.user_id})" style="padding: 3px 8px; font-size: 0.8rem; margin-right:4px;">🔍 Performance</button>
+                  <button class="btn-crayon-yellow" onclick="openOrganizerDetails(${Number(o.user_id)})" style="padding: 3px 8px; font-size: 0.8rem; margin-right:4px;">🔍 Performance</button>
                   ${statusActionBtn}
-                <button class="btn-sketch-white" onclick="handleAdminDeleteUser(${o.user_id})" style="padding: 3px 8px; font-size: 0.8rem; color: #dc2626; border-color: #dc2626; margin-left: 4px;" title="Permanently delete organizer">🗑️</button></td>
+                <button class="btn-sketch-white" onclick="handleAdminDeleteUser(${Number(o.user_id)})" style="padding: 3px 8px; font-size: 0.8rem; color: #dc2626; border-color: #dc2626; margin-left: 4px;" title="Permanently delete organizer">🗑️</button></td>
               </tr>
             `;
           }).join('');
         }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="12" style="padding: 24px; text-align: center; color: #b71540;">Error: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" style="padding: 24px; text-align: center; color: #b71540;">Error: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -6099,9 +6069,9 @@
             <!-- Organizer Header Card -->
             <div class="admin-modal-user-card" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; padding:12px 14px; border-radius:10px;">
               <div>
-                <h2 style="margin:0; font-size:1.4rem;">${o.name} <span class="admin-modal-id-tag">(#${o.user_id})</span></h2>
-                <div class="admin-modal-role" style="font-size:0.95rem; font-weight:700; margin-top:2px;">${o.business_name || 'Individual Organizer'}</div>
-                <div class="admin-modal-meta" style="font-size:0.88rem; margin-top:2px;">${o.email} • Rating: <strong class="admin-modal-rating">${o.avg_rating} ⭐</strong> (${o.total_reviews} reviews)</div>
+                <h2 style="margin:0; font-size:1.4rem;">${escapeHtml(o.name)} <span class="admin-modal-id-tag">(#${Number(o.user_id)})</span></h2>
+                <div class="admin-modal-role" style="font-size:0.95rem; font-weight:700; margin-top:2px;">${escapeHtml(o.business_name || 'Individual Organizer')}</div>
+                <div class="admin-modal-meta" style="font-size:0.88rem; margin-top:2px;">${escapeHtml(o.email)} • Rating: <strong class="admin-modal-rating">${escapeHtml(o.avg_rating)} ⭐</strong> (${Number(o.total_reviews) || 0} reviews)</div>
               </div>
               <div>${statusBadge}</div>
             </div>
@@ -6140,11 +6110,11 @@
                   <tbody>
                     ${(o.events && o.events.length > 0) ? o.events.map(ev => `
                       <tr>
-                        <td style="padding:6px 8px;"><strong>${ev.title}</strong></td>
-                        <td style="padding:6px 8px;">${new Date(ev.start_datetime).toLocaleDateString('en-IN')}</td>
-                        <td style="padding:6px 8px; text-align:center;">${ev.status}</td>
-                        <td style="padding:6px 8px; text-align:center;">${ev.confirmed_bookings}</td>
-                        <td style="padding:6px 8px; text-align:center;">${ev.verified_checkins}</td>
+                        <td style="padding:6px 8px;"><strong>${escapeHtml(ev.title)}</strong></td>
+                        <td style="padding:6px 8px;">${escapeHtml(new Date(ev.start_datetime).toLocaleDateString('en-IN'))}</td>
+                        <td style="padding:6px 8px; text-align:center;">${escapeHtml(ev.status)}</td>
+                        <td style="padding:6px 8px; text-align:center;">${Number(ev.confirmed_bookings) || 0}</td>
+                        <td style="padding:6px 8px; text-align:center;">${Number(ev.verified_checkins) || 0}</td>
                         <td style="padding:6px 8px; text-align:right;">₹${parseFloat(ev.gross_revenue || 0).toFixed(2)}</td>
                       </tr>
                     `).join('') : '<tr><td colspan="6" style="padding:10px; text-align:center;" class="admin-modal-empty-note">No events created yet.</td></tr>'}
@@ -6159,8 +6129,8 @@
               <div class="admin-modal-scroll-box" style="max-height:100px; overflow-y:auto; border-radius:8px; padding:6px 8px; font-size:0.88rem;">
                 ${(o.complaints && o.complaints.length > 0) ? o.complaints.map(c => `
                   <div class="admin-modal-log-item" style="padding:6px 0;">
-                    <strong class="admin-modal-log-title">Report #${c.report_id}</strong> (${c.reason}) — <span class="admin-modal-log-status">Status: ${c.status}</span>
-                    <div class="admin-modal-log-desc" style="font-size:0.8rem; margin-top:2px;">${c.description || 'No additional details'}</div>
+                    <strong class="admin-modal-log-title">Report #${Number(c.report_id)}</strong> (${escapeHtml(c.reason)}) — <span class="admin-modal-log-status">Status: ${escapeHtml(c.status)}</span>
+                    <div class="admin-modal-log-desc" style="font-size:0.8rem; margin-top:2px;">${escapeHtml(c.description || 'No additional details')}</div>
                   </div>
                 `).join('') : '<div style="text-align:center; padding:8px;" class="admin-modal-empty-note">Zero community complaints recorded. Good standing! 🌟</div>'}
               </div>
@@ -6174,7 +6144,7 @@
           }
         }
       } catch (err) {
-        body.innerHTML = `<div style="color:#b71540; padding:20px; text-align:center;">Error: ${err.message}</div>`;
+        body.innerHTML = `<div style="color:#b71540; padding:20px; text-align:center;">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -6221,23 +6191,23 @@
           tbody.innerHTML = res.organizers.map(o => {
             return `
               <tr style="border-bottom: 1px solid #ddd;">
-                <td style="padding: 10px; font-weight: 700;">#${o.organizer_id}</td>
-                <td style="padding: 10px;"><strong>${o.name}</strong></td>
-                <td style="padding: 10px; color: #555;">${o.business_name || '-'}</td>
-                <td style="padding: 10px; text-align: center;">${o.total_paid_bookings}</td>
+                <td style="padding: 10px; font-weight: 700;">#${Number(o.organizer_id)}</td>
+                <td style="padding: 10px;"><strong>${escapeHtml(o.name)}</strong></td>
+                <td style="padding: 10px; color: #555;">${escapeHtml(o.business_name || '-')}</td>
+                <td style="padding: 10px; text-align: center;">${Number(o.total_paid_bookings) || 0}</td>
                 <td style="padding: 10px; text-align: right;">₹${parseFloat(o.gross_booking_revenue || 0).toFixed(2)}</td>
                 <td style="padding: 10px; text-align: right; color:#c62828;">-₹${parseFloat(o.total_refunds || 0).toFixed(2)}</td>
                 <td style="padding: 10px; text-align: right; color:#00838f;">-₹${parseFloat(o.platform_commission_amount || 0).toFixed(2)}</td>
                 <td style="padding: 10px; text-align: right; font-weight:800; color:#2e7d32;">₹${parseFloat(o.net_estimated_earnings || 0).toFixed(2)}</td>
                 <td style="padding: 10px; text-align: center;">
-                  <span style="font-size:0.8rem; background:#e8f5e9; color:#1b5e20; border:1px solid #4ade80; padding:2px 8px; border-radius:12px;">${o.payout_status || 'Direct Bank Settlement (Configured) 💼'}</span>
+                  <span style="font-size:0.8rem; background:#e8f5e9; color:#1b5e20; border:1px solid #4ade80; padding:2px 8px; border-radius:12px;">${escapeHtml(o.payout_status || 'Direct Bank Settlement (Configured) 💼')}</span>
                 </td>
               </tr>
             `;
           }).join('');
         }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="9" style="padding: 24px; text-align: center; color: #b71540;">Error: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="padding: 24px; text-align: center; color: #b71540;">Error: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -6309,26 +6279,26 @@
 
             return `
               <tr style="border-bottom: 1px solid #ddd;">
-                <td style="padding: 10px; font-weight: 700;">#${ev.event_id}</td>
-                <td style="padding: 10px;"><strong>${ev.title}</strong></td>
-                <td style="padding: 10px; color: #444;">${ev.organizer?.name || 'Organizer'}</td>
-                <td style="padding: 10px; color: #555;">${city}</td>
-                <td style="padding: 10px; color: #666; font-size: 0.88rem;">${dateStr}</td>
-                <td style="padding: 10px; text-align: center; font-weight:700;">${price}</td>
-                <td style="padding: 10px; text-align: center;">${ev.confirmed_bookings || 0} / ${ev.capacity || '∞'}</td>
-                <td style="padding: 10px; text-align: center;"><span style="font-size:0.85rem; font-weight:700;">${ev.status}</span></td>
+                <td style="padding: 10px; font-weight: 700;">#${Number(ev.event_id)}</td>
+                <td style="padding: 10px;"><strong>${escapeHtml(ev.title)}</strong></td>
+                <td style="padding: 10px; color: #444;">${escapeHtml(ev.organizer?.name || 'Organizer')}</td>
+                <td style="padding: 10px; color: #555;">${escapeHtml(city)}</td>
+                <td style="padding: 10px; color: #666; font-size: 0.88rem;">${escapeHtml(dateStr)}</td>
+                <td style="padding: 10px; text-align: center; font-weight:700;">${escapeHtml(price)}</td>
+                <td style="padding: 10px; text-align: center;">${Number(ev.confirmed_bookings) || 0} / ${escapeHtml(ev.capacity || '∞')}</td>
+                <td style="padding: 10px; text-align: center;"><span style="font-size:0.85rem; font-weight:700;">${escapeHtml(ev.status)}</span></td>
                 <td style="padding: 10px; text-align: center;">${modBadge}</td>
                 <td style="padding: 10px; text-align: center; white-space: nowrap;">
-                  <button class="btn-crayon-yellow" onclick="openAdminEventInspection(${ev.event_id})" style="padding: 3px 8px; font-size: 0.8rem; margin-right:4px;">🔍 Inspect</button>
+                  <button class="btn-crayon-yellow" onclick="openAdminEventInspection(${Number(ev.event_id)})" style="padding: 3px 8px; font-size: 0.8rem; margin-right:4px;">🔍 Inspect</button>
                   ${actionBtn}
-                  <button class="btn-sketch-white" onclick="handleAdminDeleteEvent(${ev.event_id})" style="padding: 3px 8px; font-size: 0.8rem; color: #dc2626; border-color: #dc2626; margin-left: 4px;" title="Permanently delete event">🗑️</button>
+                  <button class="btn-sketch-white" onclick="handleAdminDeleteEvent(${Number(ev.event_id)})" style="padding: 3px 8px; font-size: 0.8rem; color: #dc2626; border-color: #dc2626; margin-left: 4px;" title="Permanently delete event">🗑️</button>
                 </td>
               </tr>
             `;
           }).join('');
         }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="10" style="padding: 24px; text-align: center; color: #b71540;">Error: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="padding: 24px; text-align: center; color: #b71540;">Error: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -6350,32 +6320,32 @@
             ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.location.formatted_address + ' ' + (ev.location.city || ''))}`
             : 'https://maps.google.com';
 
-          const bannerHtml = ev.banner_url
-            ? `<img src="${ev.banner_url}" alt="Event Banner" style="width:100%; max-height:200px; object-fit:cover; border-radius:10px; border:2px solid #222; margin-bottom:12px;"/>`
+          const bannerHtml = (ev.banner_url && /^(https?:\/\/|\/)/i.test(String(ev.banner_url)))
+            ? `<img src="${escapeHtml(ev.banner_url)}" alt="Event Banner" style="width:100%; max-height:200px; object-fit:cover; border-radius:10px; border:2px solid #222; margin-bottom:12px;"/>`
             : '';
 
           body.innerHTML = `
             ${bannerHtml}
             <div style="margin-bottom:12px;">
-              <h2 style="margin:0 0 4px; font-size:1.5rem;">${ev.title} <span class="admin-modal-id-tag">(#${ev.event_id})</span></h2>
-              <div class="admin-modal-role" style="font-size:0.92rem;">Hosted by: <strong>${ev.organizer?.name || 'Organizer'}</strong> • Category: <strong>${ev.category?.name || 'Community'}</strong></div>
+              <h2 style="margin:0 0 4px; font-size:1.5rem;">${escapeHtml(ev.title)} <span class="admin-modal-id-tag">(#${Number(ev.event_id)})</span></h2>
+              <div class="admin-modal-role" style="font-size:0.92rem;">Hosted by: <strong>${escapeHtml(ev.organizer?.name || 'Organizer')}</strong> • Category: <strong>${escapeHtml(ev.category?.name || 'Community')}</strong></div>
             </div>
 
             <div class="admin-modal-user-card" style="padding:12px; border-radius:8px; margin-bottom:14px; font-size:0.92rem;">
-              <div style="margin-bottom:4px;"><strong>📅 Date & Time:</strong> ${new Date(ev.start_datetime).toLocaleString('en-IN')}</div>
+              <div style="margin-bottom:4px;"><strong>📅 Date & Time:</strong> ${escapeHtml(new Date(ev.start_datetime).toLocaleString('en-IN'))}</div>
               <div style="margin-bottom:4px;">
-                <strong>📍 Venue:</strong> ${ev.location?.formatted_address || 'TBA'}, ${ev.location?.city || ''}
-                <a href="${mapUrl}" target="_blank" rel="noopener noreferrer" style="color:#2563eb; font-weight:700; margin-left:8px; text-decoration:underline;">
+                <strong>📍 Venue:</strong> ${escapeHtml(ev.location?.formatted_address || 'TBA')}, ${escapeHtml(ev.location?.city || '')}
+                <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb; font-weight:700; margin-left:8px; text-decoration:underline;">
                   🗺️ Open in Google Maps ↗
                 </a>
               </div>
-              <div><strong>💵 Price:</strong> ${parseFloat(ev.price || 0) === 0 ? 'FREE' : '₹' + parseFloat(ev.price).toFixed(2)} • <strong>Capacity:</strong> ${ev.capacity || 'Unlimited'}</div>
+              <div><strong>💵 Price:</strong> ${parseFloat(ev.price || 0) === 0 ? 'FREE' : '₹' + parseFloat(ev.price).toFixed(2)} • <strong>Capacity:</strong> ${escapeHtml(ev.capacity || 'Unlimited')}</div>
             </div>
 
             <div style="margin-bottom:14px;">
               <h4 class="admin-modal-section-title" style="margin:0 0 6px; font-size:1.05rem;">📝 Description</h4>
               <div class="admin-modal-scroll-box" style="font-size:0.92rem; line-height:1.5; padding:10px; border-radius:8px; max-height:100px; overflow-y:auto;">
-                ${ev.description || 'No description provided.'}
+                ${escapeHtml(ev.description || 'No description provided.')}
               </div>
             </div>
 
@@ -6393,9 +6363,9 @@
                   <tbody>
                     ${(ev.registrations && ev.registrations.length > 0) ? ev.registrations.map(r => `
                       <tr>
-                        <td style="padding:6px 8px;">${r.user?.name || 'User #' + r.user_id}</td>
-                        <td style="padding:6px 8px;">${r.user?.email || '-'}</td>
-                        <td style="padding:6px 8px; text-align:center;">${r.ticket?.ticket_status || r.registration_status}</td>
+                        <td style="padding:6px 8px;">${escapeHtml(r.user?.name || 'User #' + r.user_id)}</td>
+                        <td style="padding:6px 8px;">${escapeHtml(r.user?.email || '-')}</td>
+                        <td style="padding:6px 8px; text-align:center;">${escapeHtml(r.ticket?.ticket_status || r.registration_status)}</td>
                       </tr>
                     `).join('') : '<tr><td colspan="3" style="padding:10px; text-align:center;" class="admin-modal-empty-note">No registrations yet.</td></tr>'}
                   </tbody>
@@ -6406,14 +6376,14 @@
 
           if (actionWrap) {
             actionWrap.innerHTML = `
-              <button class="btn-crayon-yellow" onclick="handleModerateEvent(${ev.event_id}, 'Approved', 'Approved in moderation review'); closeAdminEventModal();" style="padding:5px 12px; font-size:0.85rem;">Approve ✅</button>
-              <button class="btn-sketch-white" onclick="handleModerateEvent(${ev.event_id}, 'UnderReview', 'Under administrative investigation'); closeAdminEventModal();" style="padding:5px 12px; font-size:0.85rem; color:#e65100;">Under Review ⏳</button>
-              <button class="btn-sketch-white" onclick="handleModerateEvent(${ev.event_id}, 'Hidden', 'Content violation flagged'); closeAdminEventModal();" style="padding:5px 12px; font-size:0.85rem; color:#b71540;">Hide Event 👁️‍🗨️</button>
+              <button class="btn-crayon-yellow" onclick="handleModerateEvent(${Number(ev.event_id)}, 'Approved', 'Approved in moderation review'); closeAdminEventModal();" style="padding:5px 12px; font-size:0.85rem;">Approve ✅</button>
+              <button class="btn-sketch-white" onclick="handleModerateEvent(${Number(ev.event_id)}, 'UnderReview', 'Under administrative investigation'); closeAdminEventModal();" style="padding:5px 12px; font-size:0.85rem; color:#e65100;">Under Review ⏳</button>
+              <button class="btn-sketch-white" onclick="handleModerateEvent(${Number(ev.event_id)}, 'Hidden', 'Content violation flagged'); closeAdminEventModal();" style="padding:5px 12px; font-size:0.85rem; color:#b71540;">Hide Event 👁️‍🗨️</button>
             `;
           }
         }
       } catch (err) {
-        body.innerHTML = `<div style="color:#b71540; padding:20px; text-align:center;">Error: ${err.message}</div>`;
+        body.innerHTML = `<div style="color:#b71540; padding:20px; text-align:center;">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -6483,17 +6453,17 @@
 
               return `
                 <tr style="border-bottom: 1px solid #ddd;">
-                  <td style="padding: 10px; font-weight: 700;">#${a.event_id}</td>
-                  <td style="padding: 10px;"><strong>${a.event_title || a.title || 'Event details unavailable'}</strong></td>
-                  <td style="padding: 10px; color: #444;">${a.organizer_name}</td>
-                  <td style="padding: 10px; color: #555;">${dateStr}</td>
-                  <td style="padding: 10px; text-align: center;">${a.capacity || '∞'}</td>
-                  <td style="padding: 10px; text-align: center; font-weight:700;">${a.confirmed_bookings ?? 0}</td>
-                  <td style="padding: 10px; text-align: center; font-weight:700; color:#2e7d32;">${verifiedCheckins}</td>
-                  <td style="padding: 10px; text-align: center; color:#c62828;">${a.no_shows ?? 0}</td>
-                  <td style="padding: 10px; text-align: center; font-weight:800; color:#1e90ff;">${rate}</td>
+                  <td style="padding: 10px; font-weight: 700;">#${Number(a.event_id)}</td>
+                  <td style="padding: 10px;"><strong>${escapeHtml(a.event_title || a.title || 'Event details unavailable')}</strong></td>
+                  <td style="padding: 10px; color: #444;">${escapeHtml(a.organizer_name)}</td>
+                  <td style="padding: 10px; color: #555;">${escapeHtml(dateStr)}</td>
+                  <td style="padding: 10px; text-align: center;">${escapeHtml(a.capacity || '∞')}</td>
+                  <td style="padding: 10px; text-align: center; font-weight:700;">${Number(a.confirmed_bookings ?? 0)}</td>
+                  <td style="padding: 10px; text-align: center; font-weight:700; color:#2e7d32;">${Number(verifiedCheckins) || 0}</td>
+                  <td style="padding: 10px; text-align: center; color:#c62828;">${Number(a.no_shows ?? 0)}</td>
+                  <td style="padding: 10px; text-align: center; font-weight:800; color:#1e90ff;">${escapeHtml(rate)}</td>
                   <td style="padding: 10px; text-align: center;">
-                    <span style="font-size:0.8rem; font-weight:700;">${a.status || 'Unknown'}</span>
+                    <span style="font-size:0.8rem; font-weight:700;">${escapeHtml(a.status || 'Unknown')}</span>
                   </td>
                 </tr>
               `;
@@ -6501,7 +6471,7 @@
           }
         }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="10" style="padding: 24px; text-align: center; color: #b71540;">Error: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="padding: 24px; text-align: center; color: #b71540;">Error: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -6599,18 +6569,18 @@
 
               return `
                 <tr style="border-bottom: 1px solid #ddd;">
-                  <td style="padding: 10px; font-weight: 700;">#${r.review_id}</td>
-                  <td style="padding: 10px;"><strong>${r.event?.title || 'Event #' + r.event_id}</strong></td>
-                  <td style="padding: 10px; color: #444;">${r.event?.organizer?.name || 'Organizer'}</td>
-                  <td style="padding: 10px; color: #555;">${r.reviewer?.name || 'User #' + r.user_id}</td>
+                  <td style="padding: 10px; font-weight: 700;">#${Number(r.review_id)}</td>
+                  <td style="padding: 10px;"><strong>${escapeHtml(r.event?.title || 'Event #' + r.event_id)}</strong></td>
+                  <td style="padding: 10px; color: #444;">${escapeHtml(r.event?.organizer?.name || 'Organizer')}</td>
+                  <td style="padding: 10px; color: #555;">${escapeHtml(r.reviewer?.name || 'User #' + r.user_id)}</td>
                   <td style="padding: 10px; text-align: center; color:#f59f00; font-weight:700; white-space:nowrap;">${stars}</td>
-                  <td style="padding: 10px; max-width:240px; overflow:hidden; text-overflow:ellipsis;" title="${r.comment}">${r.comment || '<em>No text</em>'}</td>
-                  <td style="padding: 10px; color: #666; font-size:0.85rem;">${dateStr}</td>
+                  <td style="padding: 10px; max-width:240px; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(r.comment || '')}">${r.comment ? escapeHtml(r.comment) : '<em>No text</em>'}</td>
+                  <td style="padding: 10px; color: #666; font-size:0.85rem;">${escapeHtml(dateStr)}</td>
                   <td style="padding: 10px; text-align: center;">${statusBadge}</td>
                   <td style="padding: 10px; text-align: center; white-space:nowrap;">
-                    <button class="btn-crayon-yellow" onclick="handleModerateReview(${r.review_id}, 'approved')" style="padding:2px 6px; font-size:0.78rem; background:#e8f5e9; border-color:#2e7d32; color:#1b5e20;">Approve</button>
-                    <button class="btn-sketch-white" onclick="handleModerateReview(${r.review_id}, 'flagged')" style="padding:2px 6px; font-size:0.78rem; color:#e65100;">Flag</button>
-                    <button class="btn-sketch-white" onclick="handleModerateReview(${r.review_id}, 'hidden')" style="padding:2px 6px; font-size:0.78rem; color:#c62828;">Hide</button>
+                    <button class="btn-crayon-yellow" onclick="handleModerateReview(${Number(r.review_id)}, 'approved')" style="padding:2px 6px; font-size:0.78rem; background:#e8f5e9; border-color:#2e7d32; color:#1b5e20;">Approve</button>
+                    <button class="btn-sketch-white" onclick="handleModerateReview(${Number(r.review_id)}, 'flagged')" style="padding:2px 6px; font-size:0.78rem; color:#e65100;">Flag</button>
+                    <button class="btn-sketch-white" onclick="handleModerateReview(${Number(r.review_id)}, 'hidden')" style="padding:2px 6px; font-size:0.78rem; color:#c62828;">Hide</button>
                   </td>
                 </tr>
               `;
@@ -6618,7 +6588,7 @@
           }
         }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="9" style="padding: 24px; text-align: center; color: #b71540;">Error: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="padding: 24px; text-align: center; color: #b71540;">Error: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -6681,7 +6651,7 @@
                 ? '<span class="status-badge" style="background:#ffebee; color:#c62828;">Refunded</span>'
                 : (isCompleted
                   ? '<span class="status-badge" style="background:#e8f5e9; color:#2e7d32;">Completed</span>'
-                  : `<span class="status-badge" style="background:#fff3e0; color:#e65100;">${p.status}</span>`);
+                  : `<span class="status-badge" style="background:#fff3e0; color:#e65100;">${escapeHtml(p.status)}</span>`);
 
               const paidAt = p.paid_at || p.created_at;
               const parsedPaidAt = paidAt ? new Date(paidAt) : null;
@@ -6694,24 +6664,24 @@
 
               return `
                 <tr style="border-bottom: 1px solid #ddd;">
-                  <td style="padding: 10px; font-family:monospace; font-weight:700;">${p.payment_id}</td>
-                  <td style="padding: 10px; font-family:monospace;">${p.ticket_number || p.registration?.ticket?.ticket_number || 'REG-' + p.registration_id}</td>
-                  <td style="padding: 10px;"><strong>${eventTitle}</strong></td>
-                  <td style="padding: 10px; color:#444;">${p.attendee_name || 'User #' + p.user_id}</td>
+                  <td style="padding: 10px; font-family:monospace; font-weight:700;">${escapeHtml(p.payment_id)}</td>
+                  <td style="padding: 10px; font-family:monospace;">${escapeHtml(p.ticket_number || p.registration?.ticket?.ticket_number || 'REG-' + p.registration_id)}</td>
+                  <td style="padding: 10px;"><strong>${escapeHtml(eventTitle)}</strong></td>
+                  <td style="padding: 10px; color:#444;">${escapeHtml(p.attendee_name || 'User #' + p.user_id)}</td>
                   <td style="padding: 10px; text-align: right; font-weight:700;">₹${(Number(p.amount) || 0).toFixed(2)}</td>
                   <td style="padding: 10px; text-align: center;">${statusBadge}</td>
-                  <td style="padding: 10px; text-align: center; color:#555;">${gateway}</td>
+                  <td style="padding: 10px; text-align: center; color:#555;">${escapeHtml(gateway)}</td>
                   <td style="padding: 10px; text-align: center;">
-                    <span style="font-size:0.75rem; background:#fff3e0; color:#e65100; padding:2px 6px; border-radius:8px; font-weight:700;">${transactionMode}</span>
+                    <span style="font-size:0.75rem; background:#fff3e0; color:#e65100; padding:2px 6px; border-radius:8px; font-weight:700;">${escapeHtml(transactionMode)}</span>
                   </td>
-                  <td style="padding: 10px; color: #666; font-size:0.85rem;">${dateStr}</td>
+                  <td style="padding: 10px; color: #666; font-size:0.85rem;">${escapeHtml(dateStr)}</td>
                 </tr>
               `;
             }).join('');
           }
         }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="9" style="padding: 24px; text-align: center; color: #b71540;">Error: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="padding: 24px; text-align: center; color: #b71540;">Error: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -6774,8 +6744,8 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; border-bottom:1px dashed #eee;">
                   <div>
                     <span style="font-weight:700; color:#1e90ff; margin-right:6px;">#${i + 1}</span>
-                    <strong>${ev.title}</strong>
-                    <span style="font-size:0.8rem; color:#666; margin-left:6px;">(${ev.tickets_sold} tickets)</span>
+                    <strong>${escapeHtml(ev.title)}</strong>
+                    <span style="font-size:0.8rem; color:#666; margin-left:6px;">(${Number(ev.tickets_sold) || 0} tickets)</span>
                   </div>
                   <strong style="color:#2e7d32;">₹${parseFloat(ev.total_revenue).toFixed(2)}</strong>
                 </div>
@@ -6851,16 +6821,16 @@
               <div class="sketch-box" style="padding: 16px; background: #fff;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
                   <div>
-                    <span style="font-weight: 700; font-size: 1.05rem; color: #b71540;">Report #${r.report_id}</span>
-                    <span style="margin-left: 8px; font-size: 0.9rem; color: #555;">Target: <strong>${r.target_type} #${r.target_id}</strong></span>
+                    <span style="font-weight: 700; font-size: 1.05rem; color: #b71540;">Report #${Number(r.report_id)}</span>
+                    <span style="margin-left: 8px; font-size: 0.9rem; color: #555;">Target: <strong>${escapeHtml(r.target_type)} #${Number(r.target_id)}</strong></span>
                   </div>
                   <div>${statusBadge}</div>
                 </div>
-                <div style="font-size: 0.95rem; margin: 4px 0;"><strong>Reason:</strong> ${r.reason}</div>
-                ${r.description ? `<div style="font-size: 0.9rem; color: #444; background: #fafafa; border-left: 3px solid #f9ca24; padding: 6px 10px; margin: 6px 0;">${r.description}</div>` : ''}
+                <div style="font-size: 0.95rem; margin: 4px 0;"><strong>Reason:</strong> ${escapeHtml(r.reason)}</div>
+                ${r.description ? `<div style="font-size: 0.9rem; color: #444; background: #fafafa; border-left: 3px solid #f9ca24; padding: 6px 10px; margin: 6px 0;">${escapeHtml(r.description)}</div>` : ''}
                 <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: #888; margin-top: 8px;">
-                  <span>Reported by: ${reporterName}</span>
-                  <span>${dateStr}</span>
+                  <span>Reported by: ${escapeHtml(reporterName)}</span>
+                  <span>${escapeHtml(dateStr)}</span>
                 </div>
                 ${actionsHtml}
               </div>
@@ -6868,7 +6838,7 @@
           }).join('');
         }
       } catch (err) {
-        container.innerHTML = `<div class="sketch-box" style="padding: 20px; text-align: center; color: #b71540;">Error: ${err.message}</div>`;
+        container.innerHTML = `<div class="sketch-box" style="padding: 20px; text-align: center; color: #b71540;">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -6905,15 +6875,15 @@
           container.innerHTML = res.categories.map(c => `
             <div style="display:flex; justify-content:space-between; align-items:center; padding: 6px 8px; border-bottom: 1px dashed #eee;">
               <div>
-                <span style="font-size: 1.2rem; margin-right: 6px;">${c.icon || '🎪'}</span>
-                <strong>${c.name}</strong>
+                <span style="font-size: 1.2rem; margin-right: 6px;">${escapeHtml(c.icon || '🎪')}</span>
+                <strong>${escapeHtml(c.name)}</strong>
               </div>
-              <span style="font-size: 0.8rem; color: #888;">#${c.category_id}</span>
-            <button class="btn-sketch-white" onclick="handleAdminDeleteCategory(${c.category_id})" style="padding: 2px 6px; font-size: 0.75rem; color: #dc2626; border-color: #dc2626; margin-left: 6px;" title="Delete category">🗑️</button></div>
+              <span style="font-size: 0.8rem; color: #888;">#${Number(c.category_id)}</span>
+            <button class="btn-sketch-white" onclick="handleAdminDeleteCategory(${Number(c.category_id)})" style="padding: 2px 6px; font-size: 0.75rem; color: #dc2626; border-color: #dc2626; margin-left: 6px;" title="Delete category">🗑️</button></div>
           `).join('');
         }
       } catch (err) {
-        container.innerHTML = `<div style="color: #b71540;">Error: ${err.message}</div>`;
+        container.innerHTML = `<div style="color: #b71540;">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -6961,13 +6931,13 @@
             <div style="margin-top:8px;">
               <strong>Top Event Discovery Cities:</strong>
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
-                ${res.top_cities_with_events.map(c => `<span class="badge" style="color:#263238; background:#fffcf0; border:1px solid #ddd; padding:3px 8px; border-radius:6px;">${c.city} (${c.event_count} events)</span>`).join('')}
+                ${res.top_cities_with_events.map(c => `<span class="badge" style="color:#263238; background:#fffcf0; border:1px solid #ddd; padding:3px 8px; border-radius:6px;">${escapeHtml(c.city)} (${Number(c.event_count) || 0} events)</span>`).join('')}
               </div>
             </div>
           `;
         }
       } catch (err) {
-        box.innerHTML = `<div style="color:#b71540;">Audit error: ${err.message}</div>`;
+        box.innerHTML = `<div style="color:#b71540;">Audit error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -6989,13 +6959,13 @@
 
           list.innerHTML = res.alerts.map(a => `
             <div style="padding:10px; border-radius:8px; background:${a.level === 'danger' ? '#ffebee' : '#fff3e0'}; border:1.5px solid ${a.level === 'danger' ? '#c62828' : '#e65100'}; font-size:0.88rem;">
-              <strong>${a.title}</strong>
-              <div style="font-size:0.82rem; color:#444; margin-top:2px;">${a.message}</div>
+              <strong>${escapeHtml(a.title)}</strong>
+              <div style="font-size:0.82rem; color:#444; margin-top:2px;">${escapeHtml(a.message)}</div>
             </div>
           `).join('');
         }
       } catch (err) {
-        list.innerHTML = `<div style="color:#b71540;">Error: ${err.message}</div>`;
+        list.innerHTML = `<div style="color:#b71540;">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -7056,9 +7026,9 @@
               <tbody>
                 ${roles.map(r => `
                   <tr style="border-bottom:1px solid #eee;">
-                    <td style="padding:6px 8px; font-weight:700;">${r.role_name}</td>
-                    <td style="padding:6px 8px;"><code style="color:#263238; background:#f5f5f5; padding:2px 6px; border-radius:4px;">${r.permissions}</code></td>
-                    <td style="padding:6px 8px; text-align:center; font-weight:700;">${r.assigned_count ?? 0}</td>
+                    <td style="padding:6px 8px; font-weight:700;">${escapeHtml(r.role_name)}</td>
+                    <td style="padding:6px 8px;"><code style="color:#263238; background:#f5f5f5; padding:2px 6px; border-radius:4px;">${escapeHtml(r.permissions)}</code></td>
+                    <td style="padding:6px 8px; text-align:center; font-weight:700;">${Number(r.assigned_count ?? 0)}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -7066,7 +7036,7 @@
           `;
         }
       } catch (err) {
-        rbacBox.innerHTML = `<div style="color:#b71540;">Error: ${err.message}</div>`;
+        rbacBox.innerHTML = `<div style="color:#b71540;">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -7092,19 +7062,19 @@
 
             return `
               <tr style="border-bottom: 1px solid #ddd; font-size: 0.88rem;">
-                <td style="padding: 8px 10px; color: #666;">${dateStr}</td>
-                <td style="padding: 8px 10px; font-weight: 700;">${adminName}</td>
-                <td style="padding: 8px 10px;"><code style="background:#eee; padding:2px 6px; border-radius:4px;">${l.action}</code></td>
-                <td style="padding: 8px 10px;">${target}</td>
-                <td style="padding: 8px 10px;">${targetId}</td>
-                <td style="padding: 8px 10px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${details}">${details}</td>
-                <td style="padding: 8px 10px; color: #888; font-family: monospace;">${l.ip_address || '-'}</td>
+                <td style="padding: 8px 10px; color: #666;">${escapeHtml(dateStr)}</td>
+                <td style="padding: 8px 10px; font-weight: 700;">${escapeHtml(adminName)}</td>
+                <td style="padding: 8px 10px;"><code style="background:#eee; padding:2px 6px; border-radius:4px;">${escapeHtml(l.action)}</code></td>
+                <td style="padding: 8px 10px;">${escapeHtml(target)}</td>
+                <td style="padding: 8px 10px;">${escapeHtml(targetId)}</td>
+                <td style="padding: 8px 10px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(details)}">${escapeHtml(details)}</td>
+                <td style="padding: 8px 10px; color: #888; font-family: monospace;">${escapeHtml(l.ip_address || '-')}</td>
               </tr>
             `;
           }).join('');
         }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" style="padding: 24px; text-align: center; color: #b71540;">Error: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="padding: 24px; text-align: center; color: #b71540;">Error: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 

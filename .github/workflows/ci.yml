@@ -8,7 +8,7 @@ on:
 
 jobs:
   frontend-build:
-    name: Frontend Build & JSX Verification
+    name: Frontend Syntax & Asset Verification
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -25,9 +25,11 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Build Vite Production Assets
+      - name: Verify Frontend Scripts & Vite Assets
         working-directory: frontend
-        run: npm run build
+        run: |
+          npm run check
+          npm run build
 
   backend-verify:
     name: Backend Syntax & Module Validation

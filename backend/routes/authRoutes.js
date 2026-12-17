@@ -3,9 +3,9 @@ const express = require('express');
 const router  = express.Router();
 const { register, login, logout, getMe, updateProfile } = require('../controllers/authController');
 const { authMiddleware } = require('../middleware/authMiddleware');
+const { authStrictLimiter, authGeneralLimiter } = require('../middleware/rateLimitMiddleware');
 const upload = require('../middleware/uploadMiddleware');
-const { body } = require('express-validator');
-const { validationResult } = require('express-validator');
+const { body, validationResult } = require('express-validator');
 
 const validate = (req, res, next) => {
   const errors = validationResult(req);
@@ -16,7 +16,17 @@ const validate = (req, res, next) => {
   next();
 };
 
-router.post('/register', [
+const profileValidationRules = [
+  body('name').optional({ checkFalsy: true }).trim().isLength({ min: 2, max: 100 }).withMessage('Name must be 2–100 characters.'),
+  body('email').optional({ checkFalsy: true }).isEmail().withMessage('Invalid email address.'),
+  body('phone_number').optional({ checkFalsy: true }).matches(/^[6-9]\d{9}$/).withMessage('Phone number must be a valid 10-digit Indian mobile number.'),
+  body('city').optional({ checkFalsy: true }).trim().isLength({ min: 2, max: 100 }).withMessage('City must be 2–100 characters.'),
+  body('district').optional({ checkFalsy: true }).trim().isLength({ min: 2, max: 100 }).withMessage('District must be 2–100 characters.'),
+  body('state').optional({ checkFalsy: true }).trim().isLength({ min: 2, max: 100 }).withMessage('State must be 2–100 characters.'),
+  body('pincode').optional({ checkFalsy: true }).trim().matches(/^\d{6}$/).withMessage('PIN code must be a valid 6-digit Indian PIN.'),
+];
+
+router.post('/register', authStrictLimiter, [
   body('name').trim().isLength({ min: 2, max: 100 }).withMessage('Name must be 2–100 characters.'),
   body('email').isEmail().withMessage('Invalid email address.'),
   body('password').matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/).withMessage('Password must be 8+ chars with uppercase, lowercase, and digit.'),
@@ -24,7 +34,7 @@ router.post('/register', [
   body('phone_number').optional({ checkFalsy: true }).matches(/^[6-9]\d{9}$/).withMessage('Phone number must be a valid 10-digit Indian mobile number.')
 ], validate, register);
 
-router.post('/login', [
+router.post('/login', authStrictLimiter, [
   body('email').custom((val) => {
     if (!val || typeof val !== 'string') throw new Error('Email or mobile number is required.');
     const trimmed = val.trim();
@@ -38,9 +48,9 @@ router.post('/login', [
   body('password').notEmpty().withMessage('Password is required.'),
 ], validate, login);
 
-router.post('/logout', authMiddleware, logout);
-router.get('/me', authMiddleware, getMe);
-router.patch('/profile', authMiddleware, upload.single('profile_image'), updateProfile);
-router.put('/profile', authMiddleware, upload.single('profile_image'), updateProfile);
+router.post('/logout', authGeneralLimiter, authMiddleware, logout);
+router.get('/me', authGeneralLimiter, authMiddleware, getMe);
+router.patch('/profile', authGeneralLimiter, authMiddleware, upload.single('profile_image'), profileValidationRules, validate, updateProfile);
+router.put('/profile', authGeneralLimiter, authMiddleware, upload.single('profile_image'), profileValidationRules, validate, updateProfile);
 
 module.exports = router;
